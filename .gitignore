@@ -1,0 +1,15 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Packaged/
+*.xcodeproj/
+*.xcworkspace/
+*.sln
+.vs/
+.DS_Store
+.env
+.mcp.json
+/Content/Fab/
+/Content/Developers/
+/Content/__ExternalActors__/Developers/
