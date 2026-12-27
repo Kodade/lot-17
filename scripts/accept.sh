@@ -3,6 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 bash -n scripts/build-mac.sh
+bash -n scripts/editor-mac.sh
 python3 - <<'PY'
 import configparser
 import json
@@ -17,6 +18,8 @@ def check(ok, message):
 project = json.loads(Path("Lot17.uproject").read_text())
 check(project["FileVersion"] == 3 and project["EngineAssociation"] == "5.9",
       "Expected an Unreal 5.9 project")
+check(any(module["Name"] == "Lot17" and module["Type"] == "Runtime"
+          for module in project.get("Modules", [])), "Missing Lot17 runtime module")
 settings = configparser.ConfigParser()
 settings.read(["Config/DefaultEngine.ini", "Config/DefaultGame.ini"])
 check(settings["/Script/EngineSettings.GeneralProjectSettings"]["ProjectName"] == "Lot 17",
@@ -35,12 +38,18 @@ for i, (step, title, deps) in enumerate(steps):
     seen.add(step)
 check(len(steps) >= 7, "Missing milestones")
 tracked = subprocess.check_output(["git","ls-files","-z"]).decode().split("\0")
+maps = settings["/Script/EngineSettings.GameMapsSettings"]
+for key in ("EditorStartupMap", "GameDefaultMap"):
+    check(maps[key] == "/Game/Lot17/Maps/LakeviewRanch.LakeviewRanch",
+          f"{key} must open Lakeview Ranch")
+check("Content/Lot17/Maps/LakeviewRanch.umap" in tracked, "Startup level is missing")
+check(maps["GlobalDefaultGameMode"] == "/Script/Lot17.RanchGameMode", "Wrong game mode")
 for name in filter(None, tracked):
     path = Path(name)
     check(not name.startswith("Content/Fab/"), f"Local pack staged: {name}")
     if path.suffix.lower() in (".umap", ".uasset", ".ubulk"):
         blob = subprocess.check_output(["git", "show", ":" + name])
-        check(blob.startswith(b"version https://git-lfs.github.com/spec/v1\n"),
+        check(re.fullmatch(rb"version https://git-lfs.github.com/spec/v1\noid sha256:[0-9a-f]{64}\nsize [1-9][0-9]*\n", blob),
               f"Expected Git LFS pointer in index: {name}")
     if path.suffix == ".md":
         for ref in re.findall(r"\]\(([^)]+)\)", path.read_text()):

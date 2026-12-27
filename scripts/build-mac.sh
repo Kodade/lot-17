@@ -7,10 +7,15 @@ if [ "$(uname -s)" != Darwin ] || [ ! -x "$uat" ]; then
   echo "Use Studio with UE_ROOT pointing to Unreal 5.9. See docs/SETUP.md." >&2
   exit 1
 fi
-if [ ! -s Content/Lot17/Maps/LakeviewRanch.umap ]; then
-  echo "Create the LakeviewRanch map in M0 before packaging." >&2
+map=Content/Lot17/Maps/LakeviewRanch.umap
+if [ ! -s "$map" ] || [ "$(wc -c < "$map")" -lt 256 ]; then
+  echo "Missing LakeviewRanch map. Run git lfs pull first." >&2
   exit 1
 fi
+# Archive to a fresh directory so old signed bundles are never overlaid.
+out="$PWD/Packaged/Mac/$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$out"
+echo "Archiving to $out"
 exec "$uat" BuildCookRun -project="$PWD/Lot17.uproject" -platform=Mac \
-  -clientconfig=Development -build -cook -stage -pak -archive \
-  -archivedirectory="$PWD/Packaged/Mac" -unattended
+  -clientconfig=Development -build -cook -stage -pak -iostore -package -archive \
+  -archivedirectory="$out" -nop4 -utf8output -unattended

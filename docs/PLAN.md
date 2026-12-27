@@ -1,6 +1,8 @@
 # Lot 17 — build plan
 
-Planning scaffold · December 26, 2026 · Unreal Engine 5.9 · single-player on Mac Studio first
+First walkable level · December 27, 2026 · Unreal Engine 5.9 · single-player on Mac Studio first
+
+[M0 results and reproduction](M0.md) · [Cairn board](https://cairn.kodade.com/projects/38/boards/23)
 
 ## The first five minutes
 
@@ -114,7 +116,7 @@ These fictional values are a test case. The higher sale can leave less profit. S
 - **World.** One property per map under `Content/Lot17/Maps/`. Use centimeters in Unreal. Keep house components modular and save transforms for the listing cameras. Begin with plain geometry at real dimensions. Add materials where you can see and touch them first.
 - **Machine and yard.** Prototype a 20 m square patch on a 10 cm grid. Compute a sweep from the bucket lip. Subtract only what fits and leave overflow on the ground. Dump from stored volume. Sample the same surface for wheel or track contact and rendering. Change only affected tiles. No caves or individual grain simulation.
 - **Rendering.** Test software Lumen for the house and direct shadows on the yard. [Epic documents limits on dynamic meshes](https://dev.epicgames.com/documentation/unreal-engine/geometry-scripting-users-guide-in-unreal-engine). Watch the seam where movable soil meets static scenery. Use [Chaos](https://dev.epicgames.com/documentation/unreal-engine/destruction-overview) for shed panels and posts. Settle small debris quickly.
-- **Tools.** Start with Blueprints for input, cameras, assembly and interactions. Keep numerical rules separate. Move soil updates into a small C++ module only if profiling warrants it. Avoid third-party runtime plugins until a measured problem justifies one.
+- **Tools.** The walking pawn, input and route test are native C++ so the test can exercise the same pawn as the player. The level owns the camera marks. Try Blueprints for assembly and interactions. Keep numerical rules separate. Avoid third-party runtime plugins until a measured problem justifies one.
 - **Sound and materials.** Distinguish idle, hydraulic load, track contact, the scrape of an empty bucket and the thud of a full one. Check wood grain, tool wear, wet concrete, shadows and scale from the player's viewpoint.
 
 ### Save model

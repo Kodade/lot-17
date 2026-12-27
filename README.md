@@ -2,16 +2,17 @@
 
 Buy the ugliest house on the best lot. Drive the loader, clear the view, build something worth keeping and see what it sells for.
 
-![Loader view during construction of the Lakeview Ranch lanai](docs/concept/build.png)
+![Lakeview Ranch from the yard in the first playable Mac build](docs/playtest/Listing.jpg)
 
-**Planning scaffold · Unreal Engine 5.9 · Mac Studio first.** Lot 17 is the working title. The images are concept art. The project has no playable map yet.
+**First playable walkthrough · Unreal Engine 5.9 · Mac Studio**
+Start at the sliding door. Walk left around the shed to see what it hides. Use **WASD** and the **mouse**, then **⌘Q** to quit. The house and yard are a scale study. The loader and soil are next.
 
-[Build plan](docs/PLAN.md) · [Studio setup](docs/SETUP.md) · [Milestones](https://github.com/Kodade/lot-17/milestones)
+[Run on Studio](docs/SETUP.md) · [In-game views and tests](docs/M0.md) · [Build plan](docs/PLAN.md) · [Cairn](https://cairn.kodade.com/projects/38/boards/23)
 
-## Lakeview Ranch
+## Where we're headed
 
-| Purchase day | Listing day |
-|---|---|
-| ![The old shed blocks the lake](docs/concept/before.png) | ![An outdoor room opens the house to the water](docs/concept/after.png) |
+These concept paintings show the goal for the first flip. The second property starts as an empty lot. Orient the house yourself, stand the walls and finish it from the ground up.
 
-The second property starts as an empty lot. Orient the house yourself, stand the walls and finish it from the ground up.
+| Purchase day | [Construction](docs/concept/build.png) | Listing day |
+|---|---|---|
+| ![The old shed blocks the lake](docs/concept/before.png) | ![Loader at the lanai](docs/concept/build.png) | ![An outdoor room opens the house to the water](docs/concept/after.png) |

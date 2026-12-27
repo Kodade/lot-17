@@ -4,12 +4,13 @@ A first-person Unreal Engine 5.9 game about running equipment, building and flip
 
 ## Status
 
-Scaffold, 2026-12-26. The descriptor is hand-written. No map, gameplay or Unreal run yet. M0 starts on the Mac Studio.
+Lakeview Ranch is walkable on the Mac Studio. See [M0 checks](docs/M0.md) and the [Cairn board](https://cairn.kodade.com/projects/38/boards/23). Use Cairn for tracking. The next milestone is the loader and soil test.
 
 ## Commands
 
 - `scripts/accept.sh` checks the repo without Unreal. Run it before handoff.
-- `scripts/build-mac.sh` packages locally on a configured Mac after M0 supplies the map. See [setup](docs/SETUP.md).
+- `scripts/editor-mac.sh` compiles the editor module and opens the project on Studio.
+- `scripts/build-mac.sh` packages locally on a configured Mac. See [setup](docs/SETUP.md).
 
 ## Working in Unreal
 
