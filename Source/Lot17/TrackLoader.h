@@ -9,6 +9,8 @@
 class ARanchWalker;
 class UAudioComponent;
 class USoundWaveProcedural;
+class AShedDemolition;
+class UBoxComponent;
 
 UCLASS()
 class ATrackLoader : public APawn
@@ -24,6 +26,8 @@ public:
 
     Ranch::Loader Rig;
     bool Follow = false;
+    bool Preview = false;
+    UPROPERTY() TObjectPtr<AShedDemolition> Shed;
     FString Message;
 
 private:
@@ -32,6 +36,10 @@ private:
     void Save();
     void Reload();
     void ResetYard();
+    void LineUpDoors();
+    void LineUpSide();
+    void Park();
+    void Position(float X, float Y, float Heading, float ArmAngle, float View);
     void Tell(const FString& Text);
     void UpdateMachine();
     void UpdateGround(bool Walking);
@@ -41,12 +49,15 @@ private:
     UPROPERTY() TObjectPtr<ARanchWalker> Walker;
     UPROPERTY() TObjectPtr<USoundWaveProcedural> Diesel;
     UAudioComponent* Motor;
+    UBoxComponent *Frame, *Lip;
     UProceduralMeshComponent *Body, *Arms, *Bucket, *Soil, *Belt, *Hydraulics, *Ground, *Stream;
     Ranch::Mesh Surface;
     float Balance = 0, GroundAge = 0, NoticeTime = 0, ResetTime = 0;
     float Azimuth = 0, Elevation = -21;
     double Phase = 0, Rattle = 0, LeftTravel = 0, RightTravel = 0;
-    bool BeltDirty = true;
+    bool BeltDirty = true, WideView = false;
+    int CrashSample = 0;
+    FRandomStream RattleNoise{17};
 };
 
 UCLASS()
@@ -59,4 +70,5 @@ public:
 
 #if !UE_BUILD_SHIPPING
 void StartLoaderTest(UWorld* World, ATrackLoader* Machine);
+void StartShedTest(ATrackLoader* Machine);
 #endif

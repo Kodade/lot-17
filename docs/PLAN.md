@@ -1,8 +1,8 @@
 # Lot 17 — build plan
 
-Driveable compact track loader · December 27, 2026 · Unreal Engine 5.9 · single-player on Mac Studio first
+Shed demolition and lake reveal · December 27, 2026 · Unreal Engine 5.9 · single-player on Mac Studio first
 
-[M1 loader and soil](M1.md) · [M0 walkthrough](M0.md) · [Cairn board](https://cairn.kodade.com/projects/38/boards/23)
+[M2 shed and lake](M2.md) · [M1 loader and soil](M1.md) · [M0 walkthrough](M0.md) · [Cairn board](https://cairn.kodade.com/projects/38/boards/23)
 
 ## The first five minutes
 

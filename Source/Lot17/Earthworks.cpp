@@ -41,7 +41,7 @@ int Loader::Total() const
     return Sum;
 }
 
-// Keep the entire machine in the work area, including the bucket at full reach.
+// Keep the swept footprint off the house, trees and lake. The shed lies inside.
 bool Loader::Fits(float Px, float Py, float Angle) const
 {
     const float C = std::cos(Angle * Rad), S = std::sin(Angle * Rad);
@@ -49,8 +49,7 @@ bool Loader::Fits(float Px, float Py, float Angle) const
         for (int L : {-100, 100})
         {
             const float A = Px + D*C - L*S, B = Py + D*S + L*C;
-            if (A < Left + 15 || A > Left + (Width-1)*Step - 15 ||
-                B < Top + 15 || B > Top + (Rows-1)*Step - 15)
+            if (A < 62 || A > 1735 || B < -610 || B > 1510)
                 return false;
         }
     return true;
@@ -114,8 +113,21 @@ void Loader::Settle(int Center)
 
 int Loader::Work(float C, float S)
 {
+    Discharging = false;
     const float Edge = Z + EdgeZ * std::cos(Pitch*Rad) + EdgeX * std::sin(Pitch*Rad);
     const float Px = X + EdgeX*C, Py = Y + EdgeX*S;
+    // Never clamp an off-pad bucket onto the nearest row of soil.
+    const float HalfX = 85*std::abs(S)+6, HalfY = 85*std::abs(C)+6;
+    if (Px-HalfX < Left || Px+HalfX > Left+(Width-1)*Step ||
+        Py-HalfY < Top || Py+HalfY > Top+(Rows-1)*Step)
+    {
+        if (Rest > 0)
+        {
+            --Rest;
+            Settle(Focus);
+        }
+        return 0;
+    }
     int Moved = 0;
     const float Tip = Curl + Pitch;
     const bool Dump = Tip < -12 && Bucket > 0;
@@ -155,6 +167,7 @@ int Loader::Work(float C, float S)
     }
     if (Moved)
     {
+        Discharging = Dump;
         Rest = 24;
         Focus = Index(Px, Py);
         Dirty = true;
@@ -207,7 +220,10 @@ void Loader::Tick(Input Controls)
         for (int D = -72; D <= 72; D += 9)
             for (int L = Side-15; L <= Side+15; L += 10)
             {
-                Cell& T = Cells[Index(X+C*D-S*L, Y+S*D+C*L)];
+                const float A = X+C*D-S*L, B = Y+S*D+C*L;
+                if (A < Left || B < Top || A > Left+(Width-1)*Step || B > Top+(Rows-1)*Step)
+                    continue;
+                Cell& T = Cells[Index(A,B)];
                 if (T.Mark == 0)
                 {
                     T.Mark = 1 + ((D/9) & 1);

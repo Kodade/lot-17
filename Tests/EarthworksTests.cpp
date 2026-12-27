@@ -38,7 +38,7 @@ int main()
     assert(!Restored.Decode(Bad) && Restored.Encode() == Save);
     Rig = Restored;
     Run({0,0,0,-1},65);
-    assert(Rig.Bucket > 0 && Rig.Bucket < Carried);
+    assert(Rig.Bucket > 0 && Rig.Bucket < Carried && Rig.Discharging);
     Run({0,0,0,-1},65);
     assert(!Rig.Bucket && Rig.Height(1340,800)>10);
     Loader Drag = Rig;
@@ -67,6 +67,30 @@ int main()
         Run({0,0,0,-1},160);
         assert(Rig.Bucket==0);
     }
+
+    Rig = Loader();
+    // Drive beyond the soil grid to the shed. Off-pad tracks and bucket must
+    // never edit the edge row or deposit the carried soil there.
+    Rig.X=232;
+    Rig.Y=0;
+    Rig.Lift=10;
+    Rig.Pose();
+    Run({1},180);
+    assert(Rig.X>715 && Rig.Bucket==0);
+    for (const auto& T : Rig.Cells)
+        assert(!T.Mark);
+    Run({-1},440);
+    assert(Rig.Blocked && Rig.X-131 >= 62);
+    assert(Restored.Decode(Rig.Encode()));
+    assert(Rig.Decode(Save));
+    Rig.X=715;
+    Rig.Y=-100;
+    Rig.Yaw=-90;
+    Run({0,0,0,-1},150);
+    assert(Rig.Bucket==Carried && !Rig.Discharging);
+    Run({1},180);
+    assert(Rig.Blocked && Rig.Y-254 >= -610);
+    assert(Restored.Decode(Rig.Encode()));
 
     Rig = Loader();
     Run({1},135);
