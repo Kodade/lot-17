@@ -2,13 +2,15 @@
 
 Buy the ugliest house on the best lot. Drive the loader, clear the view, build something worth keeping and see what it sells for.
 
-![Timber lanai at Lakeview Ranch](docs/playtest/DeepExterior.jpg)
+![Lakeview Ranch sold to the Riveras](docs/playtest/GardenSold.jpg)
 
-**Build a lanai · Unreal Engine 5.9 · Mac Studio**
+**Sell Lakeview Ranch · Unreal Engine 5.9 · Mac Studio**
 
 Press **E**, **1**, then **W** to hit the shed. Let the pieces settle and press **B**. Choose **1** for a 3 m pad or **2** for 4.5 m. Hold the left mouse button for each operation. Line up the pencil with **A/D**. Once the first rafter is fastened, **R** calls the crew. Hold **V** to see what changed from the sliding door.
 
-[Build and compare](docs/M3.md) · [Design kit](docs/DESIGN.md) · [Run on Studio](docs/SETUP.md) · [Demolition playtest](docs/M2.md) · [Loader controls](docs/M1.md) · [First walkthrough](docs/M0.md) · [Build plan](docs/PLAN.md) · [Cairn](https://cairn.kodade.com/projects/38/boards/23)
+Once the roof is on, press **F**. Try **1** for paint, **2** for landscaping and **3** for furniture. Press **O** to compare offers. Choose a buyer with **1** or **2** and press **Enter** to sell. Hold **P** to see the old shed and your finished yard side by side.
+
+[Offers, profit and replay](docs/M4.md) · [Build and compare](docs/M3.md) · [Design kit](docs/DESIGN.md) · [Run on Studio](docs/SETUP.md) · [Demolition playtest](docs/M2.md) · [Loader controls](docs/M1.md) · [First walkthrough](docs/M0.md) · [Build plan](docs/PLAN.md) · [Cairn](https://cairn.kodade.com/projects/38/boards/23)
 
 ## Where we're headed
 

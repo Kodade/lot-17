@@ -18,6 +18,7 @@ struct FLanaiRoute
     int Stage = 0, Last = -1, Depth = 300;
     double At = FPlatformTime::Seconds(), Since = At, Start = At, Worst = 0;
     int Frames = 0;
+    bool Selling = false;
     bool Loaded = false, Mouse = false, Short = false;
     FKey Slide;
     double ShotAt = -1;
@@ -107,7 +108,8 @@ struct FLanaiRoute
                 Mouse = false;
                 Last = Plan.Step;
                 Since = Now;
-                if (Last==31 && !Loaded)
+                if (Selling && Last==15) Tap(EKeys::R);
+                if (Last==31 && !Loaded && !Selling)
                 {
                     Tap(EKeys::K);
                     Next();
@@ -185,6 +187,11 @@ struct FLanaiRoute
                     !Eye.Equals(FVector(44,0,180),1) || Machine->GetWorld()->LineTraceSingleByChannel(
                         Hit,Eye,Eye+Look.Vector()*1900,ECC_Visibility))
                     return Finish(false,TEXT("Quantities or lake view"));
+                if (Selling)
+                {
+                    StartSaleTest(Machine.Get());
+                    return false;
+                }
                 if (!Capture(TEXT("Lake"))) break;
                 Tap(EKeys::C); Next();
             }
@@ -238,10 +245,12 @@ struct FLanaiRoute
 };
 }
 
-void StartLanaiTest(ATrackLoader* Machine)
+void StartLanaiTest(ATrackLoader* Machine, bool DeepRun)
 {
     FLanaiRoute Route;
     Route.Machine = Machine;
+    Route.Selling = FParse::Param(FCommandLine::Get(),TEXT("Lot17SaleTest"));
+    if (DeepRun) { Route.Depth=450; Route.Stage=1; }
     Route.Short = FParse::Param(FCommandLine::Get(),TEXT("Lot17Quick"));
     FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda(
         [Route=MoveTemp(Route)](float Dt) mutable { return Route.Tick(Dt); }));

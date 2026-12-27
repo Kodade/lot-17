@@ -12,6 +12,7 @@ class ARanchWalker : public ACharacter
 
 public:
     ARanchWalker();
+    bool Visiting = false;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
 
 private:

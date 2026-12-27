@@ -1,6 +1,7 @@
 #include "TrackLoader.h"
 #include "RanchWalker.h"
 #include "LanaiSite.h"
+#include "LakeviewSale.h"
 #include "ShedDemolition.h"
 #include "Camera/CameraTypes.h"
 #include "Components/AudioComponent.h"
@@ -68,6 +69,7 @@ ATrackLoader::ATrackLoader()
 void ATrackLoader::BeginPlay()
 {
     Super::BeginPlay();
+    Sale = GetWorld()->SpawnActor<ALakeviewSale>();
     Site = GetWorld()->SpawnActor<ALanaiSite>();
     Shed = GetWorld()->SpawnActor<AShedDemolition>();
     auto Build = [](auto Make, UProceduralMeshComponent* Target) {
@@ -106,14 +108,46 @@ void ATrackLoader::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction("FaceSide",IE_Pressed,this,&ATrackLoader::LineUpSide);
     Input->BindAction("Park",IE_Pressed,this,&ATrackLoader::Park);
     Input->BindAxis("Doorway");
+    Input->BindAxis("PhotoAlbum");
+    Input->BindAction("FinishHouse",IE_Pressed,this,&ATrackLoader::FinishHouse);
+    Input->BindAction("ListHouse",IE_Pressed,this,&ATrackLoader::ListHouse);
+    Input->BindAction("TakeOffer",IE_Pressed,this,&ATrackLoader::AcceptOffer);
     Input->BindAction("BuildLanai",IE_Pressed,this,&ATrackLoader::ToggleBuild);
     Input->BindAction("Work",IE_Pressed,this,&ATrackLoader::PressTool);
     Input->BindAction("Work",IE_Released,this,&ATrackLoader::ReleaseTool);
     Input->BindAction("Crew",IE_Pressed,this,&ATrackLoader::RepeatWork);
 }
 
+void ATrackLoader::Presentation()
+{
+    const bool Showing = Sale->Active();
+    SetActorHiddenInGame(Showing);
+    SetActorEnableCollision(!Showing);
+    if (Showing) Motor->Stop();
+}
+
+void ATrackLoader::FinishHouse()
+{
+    if (Site->Plan.Next()!=Ranch::Job::Enjoy || Sale->Sold()) return;
+    if (!Site->Building) ToggleBuild();
+    Message.Reset();
+    Sale->Open(Site->Plan);
+    Presentation();
+}
+
+void ATrackLoader::ListHouse()
+{
+    if (Sale->Active()) Sale->List();
+}
+
+void ATrackLoader::AcceptOffer()
+{
+    if (!Sale->Album && !Preview) Sale->Accept();
+}
+
 void ATrackLoader::ToggleBuild()
 {
+    if (Sale->Active()) return;
     if (!Shed->IsDown() || !Shed->CanSave())
     {
         Tell(TEXT("Take down the shed and let the pieces settle"));
@@ -157,6 +191,7 @@ void ATrackLoader::Position(float X, float Y, float Heading, float ArmAngle, flo
 
 void ATrackLoader::LineUpDoors()
 {
+    if (Sale->Active()) { Sale->Choose(0); return; }
     if (Site->Building) { Site->Select(Ranch::Lanai::Compact); return; }
     if (Rig.LanaiDepth) { Tell(TEXT("Lanai in place. Use B to inspect it.")); return; }
     WideView = true;
@@ -166,6 +201,7 @@ void ATrackLoader::LineUpDoors()
 
 void ATrackLoader::LineUpSide()
 {
+    if (Sale->Active()) { Sale->Choose(1); return; }
     if (Site->Building) { Site->Select(Ranch::Lanai::Deep); return; }
     if (Rig.LanaiDepth) { Tell(TEXT("Lanai in place. Use B to inspect it.")); return; }
     WideView = true;
@@ -175,6 +211,7 @@ void ATrackLoader::LineUpSide()
 
 void ATrackLoader::Park()
 {
+    if (Sale->Active()) { Sale->Choose(2); return; }
     if (Site->Building) return;
     WideView = false;
     Position(430,800,0,0,-56);
@@ -187,18 +224,20 @@ void ATrackLoader::Enter(ARanchWalker* Player)
     if (Walker || !Driver)
         return;
     Walker = Player;
+    Player->Visiting = false;
     Preview = false;
     WideView = false;
     Player->GetCharacterMovement()->DisableMovement();
     Player->SetActorEnableCollision(false);
     Player->SetActorHiddenInGame(true);
     Driver->Possess(this);
+    if (Shed->HasDoorway && !Shed->IsDown()) Sale->Start(Shed->Doorway);
     Follow = false;
     Azimuth = 0;
     Elevation = -21;
     UpdateGround(false);
     EngineAudio();
-    Motor->Play();
+    if (!Site->Building) Motor->Play();
     SetActorTickEnabled(true);
 }
 
@@ -206,6 +245,18 @@ void ATrackLoader::Exit()
 {
     if (!Controller || !Walker)
         return;
+    if (Sale->Active())
+    {
+        if (!Walker->TeleportTo(FVector(120,0,118),FRotator::ZeroRotator,true,true)) return;
+        Walker->Visiting = true;
+        Walker->SetActorEnableCollision(true);
+        Walker->SetActorHiddenInGame(false);
+        Walker->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+        Controller->Possess(Walker);
+        Walker = nullptr;
+        SetActorTickEnabled(false);
+        return;
+    }
     if (Site->Building) ToggleBuild();
     Rig.Speed = Rig.Spin = 0;
     UpdateGround(true);
@@ -236,6 +287,7 @@ void ATrackLoader::Exit()
 
 void ATrackLoader::SwitchView()
 {
+    if (Sale->Active()) { Sale->CloseView = !Sale->CloseView; return; }
     if (Site->Building) { Site->Overview = !Site->Overview; return; }
     WideView = false;
     Follow = !Follow;
@@ -262,6 +314,11 @@ void ATrackLoader::CalcCamera(float Seconds, FMinimalViewInfo& Out)
         Out.Location = Shed->Doorway.GetLocation();
         Out.Rotation = Shed->Doorway.Rotator();
         Out.FOV = 85;
+        return;
+    }
+    if (Sale && Sale->Active())
+    {
+        Sale->View(Out);
         return;
     }
     if (Site && Site->Building)
@@ -331,6 +388,7 @@ void ATrackLoader::Tick(float Seconds)
     if (!Controller)
         return;
     Preview = GetInputAxisValue("Doorway")>0;
+    Sale->Album = GetInputAxisValue("PhotoAlbum")>0 && Sale->HasAlbum();
     Ranch::Input In{GetInputAxisValue("Forward"),GetInputAxisValue("Strafe"),
         GetInputAxisValue("Boom"),GetInputAxisValue("Tilt")};
     GroundAge += Seconds;
@@ -338,6 +396,7 @@ void ATrackLoader::Tick(float Seconds)
     ResetTime -= Seconds;
     if (NoticeTime <= 0)
         Message.Reset();
+    if (Sale->Active() || Sale->Album) return;
     if (Site->Building)
     {
         if (Site->Work(Seconds,In.Turn) && Site->Plan.Step==1)
@@ -428,6 +487,8 @@ void ATrackLoader::Tell(const FString& Text)
 
 static FString YardFile()
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("Lot17SaleTest")))
+        return FPaths::ProjectSavedDir() / TEXT("SaveGames/SaleTest.bin");
     if (FParse::Param(FCommandLine::Get(),TEXT("Lot17LanaiTest")))
         return FPaths::ProjectSavedDir() / TEXT("SaveGames/LanaiTest.bin");
     if (FParse::Param(FCommandLine::Get(),TEXT("Lot17ShedTest")))
@@ -437,7 +498,8 @@ static FString YardFile()
 }
 
 // M1 is bare soil, M2 adds settled debris. M3 replaces hauled debris with a construction record.
-static bool ReadYard(const FString& Path, Ranch::Loader& Target, TArray<FTransform>& Poses, int Pieces, Ranch::Lanai& Plan)
+static bool ReadYard(const FString& Path, Ranch::Loader& Target, TArray<FTransform>& Poses, int Pieces,
+    Ranch::Lanai& Plan, Ranch::Finishes& Picks, FGuid& Run)
 {
     TArray<uint8> Data;
     const int64 Size = IFileManager::Get().FileSize(*Path);
@@ -445,6 +507,9 @@ static bool ReadYard(const FString& Path, Ranch::Loader& Target, TArray<FTransfo
     if (Size<YardSize || Size>YardSize+4096 || !FFileHelper::LoadFileToArray(Data,*Path) || Data.Num()!=Size)
         return false;
     Plan = {};
+    Picks = {};
+    // Older saves lack a run ID. Give the same imported file a stable identity.
+    Run = FGuid(0x4c313700,0,Data.Num(),FCrc::MemCrc32(Data.GetData(),Data.Num()));
     Poses.Reset();
     if (Size>YardSize)
     {
@@ -452,7 +517,7 @@ static bool ReadYard(const FString& Path, Ranch::Loader& Target, TArray<FTransfo
         In.Seek(YardSize);
         int32 Version = 0, Count = 0;
         In << Version << Count;
-        if ((Version!=2 && Version!=3) || (Count!=0 && Count!=Pieces))
+        if ((Version<2 || Version>4) || (Count!=0 && Count!=Pieces))
             return false;
         for (int I=0; I<Count; ++I)
         {
@@ -464,10 +529,16 @@ static bool ReadYard(const FString& Path, Ranch::Loader& Target, TArray<FTransfo
                 return false;
             Poses.Emplace(Rotation,Center);
         }
-        if (Version==3)
+        if (Version>=3)
         {
             In << Plan.Depth << Plan.Step;
             if (!Plan.Valid() || (Count && Plan.Step)) return false;
+        }
+        if (Version==4)
+        {
+            In << Run << Picks.Paint << Picks.Yard << Picks.Furniture;
+            if (!Run.IsValid() || !Picks.Valid() || (Picks.Cents() && Plan.Next()!=Ranch::Job::Enjoy))
+                return false;
         }
         if (In.IsError() || In.Tell()!=Size)
             return false;
@@ -486,8 +557,10 @@ void ATrackLoader::Save()
     Ranch::Loader Check;
     TArray<FTransform> Poses;
     Ranch::Lanai CheckPlan;
+    Ranch::Finishes CheckPicks;
+    FGuid CheckRun;
     auto& Files = IFileManager::Get();
-    if (Files.FileExists(*Path) && !ReadYard(Path,Check,Poses,Shed->PieceCount(),CheckPlan))
+    if (Files.FileExists(*Path) && !ReadYard(Path,Check,Poses,Shed->PieceCount(),CheckPlan,CheckPicks,CheckRun))
     {
         Tell(TEXT("Unknown save format - file preserved"));
         return;
@@ -498,7 +571,7 @@ void ATrackLoader::Save()
     Poses.Reset();
     if (!Site->Plan.Step) Shed->Snapshot(Poses);
     FMemoryWriter Out(Data,false,true);
-    int32 Version = 3, Count = Poses.Num();
+    int32 Version = 4, Count = Poses.Num();
     Out << Version << Count;
     for (const auto& Pose : Poses)
     {
@@ -507,7 +580,8 @@ void ATrackLoader::Save()
         Out << Center << Rotation;
     }
     Out << Site->Plan.Depth << Site->Plan.Step;
-    if (FFileHelper::SaveArrayToFile(Data,*Temp) && ReadYard(Temp,Check,Poses,Shed->PieceCount(),CheckPlan) &&
+    Out << Sale->Run << Sale->Picks.Paint << Sale->Picks.Yard << Sale->Picks.Furniture;
+    if (FFileHelper::SaveArrayToFile(Data,*Temp) && ReadYard(Temp,Check,Poses,Shed->PieceCount(),CheckPlan,CheckPicks,CheckRun) &&
         Files.Move(*Path,*Temp,true))
         Tell(TEXT("Yard saved"));
     else
@@ -518,13 +592,17 @@ void ATrackLoader::Reload()
 {
     TArray<FTransform> Poses;
     Ranch::Lanai Plan;
-    if (!ReadYard(YardFile(),Rig,Poses,Shed->PieceCount(),Plan))
+    Ranch::Finishes Picks;
+    FGuid Run;
+    if (!ReadYard(YardFile(),Rig,Poses,Shed->PieceCount(),Plan,Picks,Run))
     {
         Tell(TEXT("No compatible save"));
         return;
     }
     UpdateGround(false);
     UpdateMachine();
+    Sale->Restore(Run,Picks,Plan);
+    Presentation();
     Rig.LanaiDepth = Plan.Step ? Plan.Depth : 0;
     if (Plan.Step) Shed->HaulAway();
     else Shed->Restore(Poses);
@@ -546,6 +624,8 @@ void ATrackLoader::ResetYard()
     ResetTime = 0;
     WideView = false;
     Rig = Ranch::Loader();
+    Sale->Reset();
+    Presentation();
     Site->Restore({},false);
     if (!Motor->IsPlaying()) Motor->Play();
     Shed->Restore({});
