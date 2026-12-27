@@ -7,6 +7,7 @@
 #include "TrackLoader.generated.h"
 
 class ARanchWalker;
+class ALanaiSite;
 class UAudioComponent;
 class USoundWaveProcedural;
 class AShedDemolition;
@@ -29,8 +30,13 @@ public:
     bool Preview = false;
     UPROPERTY() TObjectPtr<AShedDemolition> Shed;
     FString Message;
+    UPROPERTY() TObjectPtr<ALanaiSite> Site;
 
 private:
+    void ToggleBuild();
+    void PressTool();
+    void ReleaseTool();
+    void RepeatWork();
     void Exit();
     void SwitchView();
     void Save();
@@ -65,10 +71,15 @@ class ARanchHUD : public AHUD
 {
     GENERATED_BODY()
 public:
+    ARanchHUD();
     virtual void DrawHUD() override;
+private:
+    UPROPERTY() TMap<FName,TObjectPtr<UTexture2D>> Art;
+    UPROPERTY() TObjectPtr<UFont> Faces;
 };
 
 #if !UE_BUILD_SHIPPING
 void StartLoaderTest(UWorld* World, ATrackLoader* Machine);
+void StartLanaiTest(ATrackLoader* Machine);
 void StartShedTest(ATrackLoader* Machine);
 #endif

@@ -16,6 +16,11 @@ fi
 out="$PWD/Packaged/Mac/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$out"
 echo "Archiving to $out"
-exec "$uat" BuildCookRun -project="$PWD/Lot17.uproject" -platform=Mac \
+"$uat" BuildCookRun -project="$PWD/Lot17.uproject" -platform=Mac \
   -clientconfig=Development -build -cook -stage -pak -iostore -package -archive \
   -archivedirectory="$out" -nop4 -utf8output -unattended
+
+# Startup needs the splash as a loose file before the pak mounts.
+app="$out/Mac/Lot17.app"
+cmp Content/Splash/Splash.png "$app/Contents/UE/Lot17/Content/Splash/Splash.png"
+codesign --verify --deep --strict "$app"

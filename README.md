@@ -2,12 +2,13 @@
 
 Buy the ugliest house on the best lot. Drive the loader, clear the view, build something worth keeping and see what it sells for.
 
-![The shed coming apart at Lakeview Ranch](docs/playtest/DoorBreak.jpg)
+![Timber lanai at Lakeview Ranch](docs/playtest/DeepExterior.jpg)
 
-**Clear the lake view · Unreal Engine 5.9 · Mac Studio**
-Press **E** to get in the loader. Press **1** to face the shed doors or **2** for a side hit. Drive forward with **W**. Watch the roof fall, then hold **Space** to lower the bucket and push the wreckage aside. Press **3** to park and hold **V** to look through the sliding door again.
+**Build a lanai · Unreal Engine 5.9 · Mac Studio**
 
-[Run on Studio](docs/SETUP.md) · [Demolition playtest](docs/M2.md) · [Loader controls](docs/M1.md) · [First walkthrough](docs/M0.md) · [Build plan](docs/PLAN.md) · [Cairn](https://cairn.kodade.com/projects/38/boards/23)
+Press **E**, **1**, then **W** to hit the shed. Let the pieces settle and press **B**. Choose **1** for a 3 m pad or **2** for 4.5 m. Hold the left mouse button for each operation. Line up the pencil with **A/D**. Once the first rafter is fastened, **R** calls the crew. Hold **V** to see what changed from the sliding door.
+
+[Build and compare](docs/M3.md) · [Design kit](docs/DESIGN.md) · [Run on Studio](docs/SETUP.md) · [Demolition playtest](docs/M2.md) · [Loader controls](docs/M1.md) · [First walkthrough](docs/M0.md) · [Build plan](docs/PLAN.md) · [Cairn](https://cairn.kodade.com/projects/38/boards/23)
 
 ## Where we're headed
 

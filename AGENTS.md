@@ -4,15 +4,16 @@ A first-person Unreal Engine 5.9 game about running equipment, building and flip
 
 ## Status
 
-Lakeview Ranch has a driveable loader, movable soil and a breakable shed. See [M2 demolition](docs/M2.md), [M1 controls](docs/M1.md), [M0 checks](docs/M0.md) and the [Cairn board](https://cairn.kodade.com/projects/38/boards/23). Use Cairn for tracking. The next milestone is the timber lanai.
+Lakeview Ranch has a driveable loader, movable soil, a breakable shed and a buildable timber lanai. See [M3 construction](docs/M3.md), [design kit](docs/DESIGN.md), [M2 demolition](docs/M2.md), [M1 controls](docs/M1.md), [M0 checks](docs/M0.md) and the [Cairn board](https://cairn.kodade.com/projects/38/boards/23). Use Cairn for tracking. The next milestone is finishing and selling the ranch.
 
 ## Commands
 
 - `scripts/accept.sh` checks the repo without Unreal. Run it before handoff.
 - `scripts/test-soil.sh` builds and tests the standalone C++ soil model. Run it with the repository checks.
+- `scripts/test-lanai.sh` checks construction quantities, sequence and costs.
 - `scripts/editor-mac.sh` compiles the editor module and opens the project on Studio.
 - `scripts/build-mac.sh` packages locally on a configured Mac. See [setup](docs/SETUP.md).
-- The three game routes use `-Lot17WalkTest`, `-Lot17LoaderTest` and `-Lot17ShedTest` separately. Require the matching PASS marker in each log.
+- The four game routes use `-Lot17WalkTest`, `-Lot17LoaderTest`, `-Lot17ShedTest` and `-Lot17LanaiTest` separately. Require the matching PASS marker in each log.
 
 ## Working in Unreal
 

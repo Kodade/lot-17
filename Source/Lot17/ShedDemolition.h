@@ -21,6 +21,7 @@ public:
     bool IsDown() const { return Broken; }
     bool CanSave() const;
     void Snapshot(TArray<FTransform>& Poses) const;
+    void HaulAway();
     void Restore(const TArray<FTransform>& Poses);
     int PieceCount() const { return Pieces.Num(); }
     FVector Impact;

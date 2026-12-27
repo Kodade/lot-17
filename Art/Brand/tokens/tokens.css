@@ -1,0 +1,27 @@
+:root {
+  --jade-deep: #0B3B3A;
+  --jade: #14605B;
+  --shutter: #3FA796;
+  --mist: #CFE6DD;
+  --stucco: #F6F1E4;
+  --iron: #11191B;
+  --iron-mid: #2B383A;
+  --slab: #AEB8B4;
+  --gold: #FFBD38;
+  --gold-deep: #C97A0A;
+  --flag: #FF5A1F;
+  --flag-deep: #B93A0C;
+  --pine: #EBBB74;
+  --pine-deep: #B87F3C;
+  --sand: #D29F63;
+  --soil: #6B4122;
+  --soil-deep: #4A2B15;
+  --lake: #2C86B8;
+  --lake-light: #7CC4E4;
+  --sky: #BFE3EF;
+  --lawn: #6E9B3A;
+  --lawn-deep: #3E6B2F;
+  --font-display: 'Archivo', 'Arial Black', sans-serif; /* font-stretch: 125%; font-weight: 900 */
+  --font-text: 'Archivo', Arial, sans-serif;
+  --font-hand: 'Caveat Brush', cursive;
+}

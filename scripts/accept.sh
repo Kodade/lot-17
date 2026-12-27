@@ -38,6 +38,19 @@ for i, (step, title, deps) in enumerate(steps):
     seen.add(step)
 check(len(steps) >= 7, "Missing milestones")
 tracked = subprocess.check_output(["git","ls-files","-z"]).decode().split("\0")
+# These files are used by the runtime font, HUD and app bundle. Check names
+# against the index so a locally imported texture cannot mask a missing asset.
+kit = Path("Art/Brand")
+catalog = Path("Build/Mac/Resources/Assets.xcassets/AppIcon.appiconset")
+for image in json.loads((catalog / "Contents.json").read_text())["images"]:
+    check(str(catalog / image["filename"]) in tracked, "Missing Mac icon")
+for font in re.findall(r'TEXT\("([^"]+\.ttf)"\)', Path("Source/Lot17/RanchHUD.cpp").read_text()):
+    check(str(kit / "fonts" / font) in tracked, f"Missing font: {font}")
+for texture in [*kit.glob("ui/*/png/T_*.png"), *kit.glob("in-world/png/T_*.png")]:
+    group = "Signs" if "in-world" in texture.parts else "UI"
+    imported = f"Content/Lot17/{group}/{texture.stem}.uasset"
+    check(imported in tracked, f"Import {texture} with scripts/import-brand.py")
+check("Content/Splash/Splash.png" in tracked, "Missing splash")
 maps = settings["/Script/EngineSettings.GameMapsSettings"]
 for key in ("EditorStartupMap", "GameDefaultMap"):
     check(maps[key] == "/Game/Lot17/Maps/LakeviewRanch.LakeviewRanch",
@@ -47,7 +60,7 @@ check(maps["GlobalDefaultGameMode"] == "/Script/Lot17.RanchGameMode", "Wrong gam
 for name in filter(None, tracked):
     path = Path(name)
     check(not name.startswith("Content/Fab/"), f"Local pack staged: {name}")
-    if path.suffix.lower() in (".umap", ".uasset", ".ubulk"):
+    if path.suffix.lower() in (".umap", ".uasset", ".ubulk") or name=="Content/Splash/Splash.png":
         blob = subprocess.check_output(["git", "show", ":" + name])
         check(re.fullmatch(rb"version https://git-lfs.github.com/spec/v1\noid sha256:[0-9a-f]{64}\nsize [1-9][0-9]*\n", blob),
               f"Expected Git LFS pointer in index: {name}")
