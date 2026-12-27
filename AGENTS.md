@@ -4,11 +4,12 @@ A first-person Unreal Engine 5.9 game about running equipment, building and flip
 
 ## Status
 
-Lakeview Ranch is walkable on the Mac Studio. See [M0 checks](docs/M0.md) and the [Cairn board](https://cairn.kodade.com/projects/38/boards/23). Use Cairn for tracking. The next milestone is the loader and soil test.
+Lakeview Ranch has a working compact track loader and a practice yard. See [M1 controls and tests](docs/M1.md), [M0 checks](docs/M0.md) and the [Cairn board](https://cairn.kodade.com/projects/38/boards/23). Use Cairn for tracking. The next milestone is shed demolition.
 
 ## Commands
 
 - `scripts/accept.sh` checks the repo without Unreal. Run it before handoff.
+- `scripts/test-soil.sh` builds and tests the standalone C++ soil model. Run it with the repository checks.
 - `scripts/editor-mac.sh` compiles the editor module and opens the project on Studio.
 - `scripts/build-mac.sh` packages locally on a configured Mac. See [setup](docs/SETUP.md).
 

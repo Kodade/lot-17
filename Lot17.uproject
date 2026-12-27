@@ -5,5 +5,8 @@
   "Description": "Run equipment, build from bare ground and flip a lakefront property.",
   "Modules": [
     { "Name": "Lot17", "Type": "Runtime", "LoadingPhase": "Default" }
+  ],
+  "Plugins": [
+    { "Name": "ProceduralMeshComponent", "Enabled": true }
   ]
 }

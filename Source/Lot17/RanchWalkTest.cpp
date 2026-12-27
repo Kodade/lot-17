@@ -1,4 +1,5 @@
 #include "RanchWalker.h"
+#include "TrackLoader.h"
 #include "Camera/CameraActor.h"
 #include "Containers/Ticker.h"
 #include "Engine/GameViewportClient.h"
@@ -139,7 +140,10 @@ struct FRanchWalk
 void ARanchGameMode::StartPlay()
 {
     Super::StartPlay();
+    ATrackLoader* Machine = GetWorld()->SpawnActor<ATrackLoader>();
 #if !UE_BUILD_SHIPPING
+    if (FApp::IsGame() && !GIsEditor && FParse::Param(FCommandLine::Get(), TEXT("Lot17LoaderTest")))
+        StartLoaderTest(GetWorld(), Machine);
     if (FApp::IsGame() && !GIsEditor && FParse::Param(FCommandLine::Get(), TEXT("Lot17WalkTest")))
     {
         FTSTicker::GetCoreTicker().AddTicker(

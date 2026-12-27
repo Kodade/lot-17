@@ -8,3 +8,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: scripts/accept.sh
+      - run: scripts/test-soil.sh
