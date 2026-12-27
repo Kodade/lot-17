@@ -8,6 +8,7 @@
 
 class ARanchWalker;
 class ALanaiSite;
+class ALakeviewSale;
 class UAudioComponent;
 class USoundWaveProcedural;
 class AShedDemolition;
@@ -30,9 +31,14 @@ public:
     bool Preview = false;
     UPROPERTY() TObjectPtr<AShedDemolition> Shed;
     FString Message;
+    UPROPERTY() TObjectPtr<ALakeviewSale> Sale;
     UPROPERTY() TObjectPtr<ALanaiSite> Site;
 
 private:
+    void FinishHouse();
+    void ListHouse();
+    void AcceptOffer();
+    void Presentation();
     void ToggleBuild();
     void PressTool();
     void ReleaseTool();
@@ -80,6 +86,7 @@ private:
 
 #if !UE_BUILD_SHIPPING
 void StartLoaderTest(UWorld* World, ATrackLoader* Machine);
-void StartLanaiTest(ATrackLoader* Machine);
+void StartSaleTest(ATrackLoader* Machine);
+void StartLanaiTest(ATrackLoader* Machine, bool DeepRun=false);
 void StartShedTest(ATrackLoader* Machine);
 #endif

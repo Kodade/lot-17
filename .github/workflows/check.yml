@@ -10,3 +10,4 @@ jobs:
       - run: scripts/accept.sh
       - run: scripts/test-soil.sh
       - run: scripts/test-lanai.sh
+      - run: scripts/test-flip.sh

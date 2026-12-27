@@ -21,6 +21,7 @@ echo "Archiving to $out"
   -archivedirectory="$out" -nop4 -utf8output -unattended
 
 # Startup needs the splash as a loose file before the pak mounts.
-app="$out/Mac/Lot17.app"
+app="$out/Lot17.app"
+if [ ! -d "$app" ]; then app="$out/Mac/Lot17.app"; fi
 cmp Content/Splash/Splash.png "$app/Contents/UE/Lot17/Content/Splash/Splash.png"
 codesign --verify --deep --strict "$app"

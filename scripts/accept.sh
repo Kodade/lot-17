@@ -50,6 +50,8 @@ for texture in [*kit.glob("ui/*/png/T_*.png"), *kit.glob("in-world/png/T_*.png")
     group = "Signs" if "in-world" in texture.parts else "UI"
     imported = f"Content/Lot17/{group}/{texture.stem}.uasset"
     check(imported in tracked, f"Import {texture} with scripts/import-brand.py")
+for material in ["M_ForSale", "M_Sold"]:
+    check(f"Content/Lot17/Signs/{material}.uasset" in tracked, f"Missing sign material: {material}")
 check("Content/Splash/Splash.png" in tracked, "Missing splash")
 maps = settings["/Script/EngineSettings.GameMapsSettings"]
 for key in ("EditorStartupMap", "GameDefaultMap"):
