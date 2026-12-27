@@ -4,7 +4,7 @@
 
 Use **WASD** to walk and the **mouse** to look around. The game starts just inside the sliding door. Walk out onto the path. Turn left before the shed, pass under the oak and walk out toward the lake. Turn around to see the house from the listing side. Quit the Mac app with **⌘Q**. In the editor, press **Esc** to end play.
 
-Press **E** from the doorway to jump into the loader or walk out and turn right to find it. [Try the first scoop](M1.md). The machine stays inside the practice yard. The shed is solid until M2. The house interior and exterior finishes are placeholders.
+Press **E** from the doorway to jump into the loader or walk out and turn right to find it. [Try the first scoop](M1.md) or [hit the shed](M2.md). The loader can leave the dirt pad. Soil transfer stays on the pad. The house interior and exterior finishes are placeholders.
 
 ## First launch from source
 
@@ -22,7 +22,7 @@ Press **E** from the doorway to jump into the loader or walk out and turn right 
 
 ## Verify
 
-`scripts/accept.sh` checks the Git index, text settings, milestone structure, links and storage pointers without Unreal. Stage any new assets first. Run `scripts/test-soil.sh` with a C++20 compiler. Run the [walk test](M0.md) and [loader test](M1.md) separately for gameplay, pictures and timing.
+`scripts/accept.sh` checks the Git index, text settings, milestone structure, links and storage pointers without Unreal. Stage any new assets first. Run `scripts/test-soil.sh` with a C++20 compiler. Run the [walk](M0.md), [loader](M1.md) and [demolition](M2.md) tests separately for gameplay, pictures and timing.
 
 ## Assets and collaboration
 
