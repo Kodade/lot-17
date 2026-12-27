@@ -1,8 +1,8 @@
 # Lot 17 — build plan
 
-Shed demolition and lake reveal · December 27, 2026 · Unreal Engine 5.9 · single-player on Mac Studio first
+Timber lanai · December 27, 2026 · Unreal Engine 5.9 · single-player on Mac Studio first
 
-[M2 shed and lake](M2.md) · [M1 loader and soil](M1.md) · [M0 walkthrough](M0.md) · [Cairn board](https://cairn.kodade.com/projects/38/boards/23)
+[M3 lanai](M3.md) · [Design kit](DESIGN.md) · [M2 shed and lake](M2.md) · [M1 loader and soil](M1.md) · [M0 walkthrough](M0.md) · [Cairn board](https://cairn.kodade.com/projects/38/boards/23)
 
 ## The first five minutes
 
@@ -69,6 +69,8 @@ Give the shed breakable sections. Let the loader push the pieces aside, keep the
 **Playtest.** Drive into the shed from the front and side in separate runs. Verify contact changes the collapse, the doorway sight line clears, settled debris reloads and reset restores the starting view.
 
 ### M3 — Build the timber lanai
+
+[Playable controls and results](M3.md) · 6 m wide with a 3 m or 4.5 m projection. Both routes use the same installed prices for this playtest.
 
 Stake two possible depths, grade the selected pad and screed the pour. Set posts and beams, cut and fasten the first rafter and repeat matching work by hand or with a crew. Make each operation visible and audible.
 

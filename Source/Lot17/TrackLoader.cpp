@@ -1,5 +1,6 @@
 #include "TrackLoader.h"
 #include "RanchWalker.h"
+#include "LanaiSite.h"
 #include "ShedDemolition.h"
 #include "Camera/CameraTypes.h"
 #include "Components/AudioComponent.h"
@@ -67,6 +68,7 @@ ATrackLoader::ATrackLoader()
 void ATrackLoader::BeginPlay()
 {
     Super::BeginPlay();
+    Site = GetWorld()->SpawnActor<ALanaiSite>();
     Shed = GetWorld()->SpawnActor<AShedDemolition>();
     auto Build = [](auto Make, UProceduralMeshComponent* Target) {
         Ranch::Mesh Geometry;
@@ -104,6 +106,39 @@ void ATrackLoader::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAction("FaceSide",IE_Pressed,this,&ATrackLoader::LineUpSide);
     Input->BindAction("Park",IE_Pressed,this,&ATrackLoader::Park);
     Input->BindAxis("Doorway");
+    Input->BindAction("BuildLanai",IE_Pressed,this,&ATrackLoader::ToggleBuild);
+    Input->BindAction("Work",IE_Pressed,this,&ATrackLoader::PressTool);
+    Input->BindAction("Work",IE_Released,this,&ATrackLoader::ReleaseTool);
+    Input->BindAction("Crew",IE_Pressed,this,&ATrackLoader::RepeatWork);
+}
+
+void ATrackLoader::ToggleBuild()
+{
+    if (!Shed->IsDown() || !Shed->CanSave())
+    {
+        Tell(TEXT("Take down the shed and let the pieces settle"));
+        return;
+    }
+    if (!Site->Building) Park();
+    Message.Reset();
+    Site->Restore(Site->Plan,!Site->Building);
+    if (Site->Building) Motor->Stop();
+    else Motor->Play();
+}
+
+void ATrackLoader::PressTool()
+{
+    if (Site->Building && !Preview) Site->Press();
+}
+
+void ATrackLoader::ReleaseTool()
+{
+    Site->Release();
+}
+
+void ATrackLoader::RepeatWork()
+{
+    if (Site->Building) Site->ToggleCrew();
 }
 
 void ATrackLoader::Position(float X, float Y, float Heading, float ArmAngle, float View)
@@ -122,6 +157,8 @@ void ATrackLoader::Position(float X, float Y, float Heading, float ArmAngle, flo
 
 void ATrackLoader::LineUpDoors()
 {
+    if (Site->Building) { Site->Select(Ranch::Lanai::Compact); return; }
+    if (Rig.LanaiDepth) { Tell(TEXT("Lanai in place. Use B to inspect it.")); return; }
     WideView = true;
     Position(232,0,0,10,-102);
     Tell(TEXT("Double doors     /     W to drive"));
@@ -129,6 +166,8 @@ void ATrackLoader::LineUpDoors()
 
 void ATrackLoader::LineUpSide()
 {
+    if (Site->Building) { Site->Select(Ranch::Lanai::Deep); return; }
+    if (Rig.LanaiDepth) { Tell(TEXT("Lanai in place. Use B to inspect it.")); return; }
     WideView = true;
     Position(715,880,-90,8,-66);
     Tell(TEXT("Side wall     /     W to drive"));
@@ -136,6 +175,7 @@ void ATrackLoader::LineUpSide()
 
 void ATrackLoader::Park()
 {
+    if (Site->Building) return;
     WideView = false;
     Position(430,800,0,0,-56);
     Tell(TEXT("Parked     /     Hold V for the doorway"));
@@ -166,6 +206,7 @@ void ATrackLoader::Exit()
 {
     if (!Controller || !Walker)
         return;
+    if (Site->Building) ToggleBuild();
     Rig.Speed = Rig.Spin = 0;
     UpdateGround(true);
     // Try the other side if a wall or loose debris blocks the first exit.
@@ -195,6 +236,7 @@ void ATrackLoader::Exit()
 
 void ATrackLoader::SwitchView()
 {
+    if (Site->Building) { Site->Overview = !Site->Overview; return; }
     WideView = false;
     Follow = !Follow;
     Azimuth = Follow ? -56 : 0;
@@ -220,6 +262,11 @@ void ATrackLoader::CalcCamera(float Seconds, FMinimalViewInfo& Out)
         Out.Location = Shed->Doorway.GetLocation();
         Out.Rotation = Shed->Doorway.Rotator();
         Out.FOV = 85;
+        return;
+    }
+    if (Site && Site->Building)
+    {
+        Site->View(Out);
         return;
     }
     if (!Follow)
@@ -286,12 +333,21 @@ void ATrackLoader::Tick(float Seconds)
     Preview = GetInputAxisValue("Doorway")>0;
     Ranch::Input In{GetInputAxisValue("Forward"),GetInputAxisValue("Strafe"),
         GetInputAxisValue("Boom"),GetInputAxisValue("Tilt")};
-    Balance += FMath::Min(Seconds,.15f);
     GroundAge += Seconds;
     NoticeTime -= Seconds;
     ResetTime -= Seconds;
     if (NoticeTime <= 0)
         Message.Reset();
+    if (Site->Building)
+    {
+        if (Site->Work(Seconds,In.Turn) && Site->Plan.Step==1)
+        {
+            Shed->HaulAway();
+            Rig.LanaiDepth = Site->Plan.Depth;
+        }
+        return;
+    }
+    Balance += FMath::Min(Seconds,.15f);
     bool Changed = false;
     while (Balance >= Rig.Dt)
     {
@@ -372,20 +428,23 @@ void ATrackLoader::Tell(const FString& Text)
 
 static FString YardFile()
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("Lot17LanaiTest")))
+        return FPaths::ProjectSavedDir() / TEXT("SaveGames/LanaiTest.bin");
     if (FParse::Param(FCommandLine::Get(),TEXT("Lot17ShedTest")))
         return FPaths::ProjectSavedDir() / TEXT("SaveGames/ShedTest.bin");
     const bool Testing = FParse::Param(FCommandLine::Get(),TEXT("Lot17LoaderTest"));
     return FPaths::ProjectSavedDir() / TEXT("SaveGames") / (Testing ? TEXT("Automation.bin") : TEXT("Lakeview.bin"));
 }
 
-// Accept M1 saves as intact lots. M2 adds a fixed-order list of settled rigid bodies.
-static bool ReadYard(const FString& Path, Ranch::Loader& Target, TArray<FTransform>& Poses, int Pieces)
+// M1 is bare soil, M2 adds settled debris. M3 replaces hauled debris with a construction record.
+static bool ReadYard(const FString& Path, Ranch::Loader& Target, TArray<FTransform>& Poses, int Pieces, Ranch::Lanai& Plan)
 {
     TArray<uint8> Data;
     const int64 Size = IFileManager::Get().FileSize(*Path);
     const int64 YardSize = Target.Encode().size();
     if (Size<YardSize || Size>YardSize+4096 || !FFileHelper::LoadFileToArray(Data,*Path) || Data.Num()!=Size)
         return false;
+    Plan = {};
     Poses.Reset();
     if (Size>YardSize)
     {
@@ -393,7 +452,7 @@ static bool ReadYard(const FString& Path, Ranch::Loader& Target, TArray<FTransfo
         In.Seek(YardSize);
         int32 Version = 0, Count = 0;
         In << Version << Count;
-        if (Version!=2 || (Count!=0 && Count!=Pieces))
+        if ((Version!=2 && Version!=3) || (Count!=0 && Count!=Pieces))
             return false;
         for (int I=0; I<Count; ++I)
         {
@@ -404,6 +463,11 @@ static bool ReadYard(const FString& Path, Ranch::Loader& Target, TArray<FTransfo
                 Rotation.ContainsNaN() || !Rotation.IsNormalized())
                 return false;
             Poses.Emplace(Rotation,Center);
+        }
+        if (Version==3)
+        {
+            In << Plan.Depth << Plan.Step;
+            if (!Plan.Valid() || (Count && Plan.Step)) return false;
         }
         if (In.IsError() || In.Tell()!=Size)
             return false;
@@ -421,8 +485,9 @@ void ATrackLoader::Save()
     }
     Ranch::Loader Check;
     TArray<FTransform> Poses;
+    Ranch::Lanai CheckPlan;
     auto& Files = IFileManager::Get();
-    if (Files.FileExists(*Path) && !ReadYard(Path,Check,Poses,Shed->PieceCount()))
+    if (Files.FileExists(*Path) && !ReadYard(Path,Check,Poses,Shed->PieceCount(),CheckPlan))
     {
         Tell(TEXT("Unknown save format - file preserved"));
         return;
@@ -430,9 +495,10 @@ void ATrackLoader::Save()
     Files.MakeDirectory(*FPaths::GetPath(Path),true);
     const auto Base = Rig.Encode();
     TArray<uint8> Data(Base.data(),int32(Base.size()));
-    Shed->Snapshot(Poses);
+    Poses.Reset();
+    if (!Site->Plan.Step) Shed->Snapshot(Poses);
     FMemoryWriter Out(Data,false,true);
-    int32 Version = 2, Count = Poses.Num();
+    int32 Version = 3, Count = Poses.Num();
     Out << Version << Count;
     for (const auto& Pose : Poses)
     {
@@ -440,7 +506,8 @@ void ATrackLoader::Save()
         FQuat Rotation = Pose.GetRotation();
         Out << Center << Rotation;
     }
-    if (FFileHelper::SaveArrayToFile(Data,*Temp) && ReadYard(Temp,Check,Poses,Shed->PieceCount()) &&
+    Out << Site->Plan.Depth << Site->Plan.Step;
+    if (FFileHelper::SaveArrayToFile(Data,*Temp) && ReadYard(Temp,Check,Poses,Shed->PieceCount(),CheckPlan) &&
         Files.Move(*Path,*Temp,true))
         Tell(TEXT("Yard saved"));
     else
@@ -450,14 +517,20 @@ void ATrackLoader::Save()
 void ATrackLoader::Reload()
 {
     TArray<FTransform> Poses;
-    if (!ReadYard(YardFile(),Rig,Poses,Shed->PieceCount()))
+    Ranch::Lanai Plan;
+    if (!ReadYard(YardFile(),Rig,Poses,Shed->PieceCount(),Plan))
     {
         Tell(TEXT("No compatible save"));
         return;
     }
     UpdateGround(false);
     UpdateMachine();
-    Shed->Restore(Poses);
+    Rig.LanaiDepth = Plan.Step ? Plan.Depth : 0;
+    if (Plan.Step) Shed->HaulAway();
+    else Shed->Restore(Poses);
+    Site->Restore(Plan,Plan.Step!=0);
+    if (Site->Building) Motor->Stop();
+    else if (!Motor->IsPlaying()) Motor->Play();
     CrashSample = 0;
     Tell(TEXT("Yard restored"));
 }
@@ -467,12 +540,14 @@ void ATrackLoader::ResetYard()
     if (ResetTime<=0)
     {
         ResetTime = 3;
-        Tell(TEXT("Press H again to reset the shed and yard"));
+        Tell(TEXT("Press H again to reset the whole lot"));
         return;
     }
     ResetTime = 0;
     WideView = false;
     Rig = Ranch::Loader();
+    Site->Restore({},false);
+    if (!Motor->IsPlaying()) Motor->Play();
     Shed->Restore({});
     CrashSample = 0;
     Follow = false;
@@ -481,59 +556,4 @@ void ATrackLoader::ResetYard()
     UpdateGround(false);
     UpdateMachine();
     Tell(TEXT("Shed and yard reset - save unchanged"));
-}
-
-void ARanchHUD::DrawHUD()
-{
-    Super::DrawHUD();
-    if (!Canvas || !PlayerOwner)
-        return;
-    const float S = FMath::Clamp(Canvas->SizeX/1536.f,.65f,2.f);
-    const float Y = Canvas->SizeY/S-32;
-    const FLinearColor Gold(1,.51,.04), Panel(.007,.012,.016,.87);
-    auto Box = [&](float X,float Top,float W,float H,FLinearColor Color) {
-        DrawRect(Color,X*S,Top*S,W*S,H*S);
-    };
-    auto Label = [&](const FString& Text,float X,float Top,FLinearColor Color,float Size=1.f) {
-        DrawText(Text,Color,X*S,Top*S,GEngine->GetMediumFont(),Size*S);
-    };
-    const auto* Machine = Cast<ATrackLoader>(PlayerOwner->GetPawn());
-    if (!Machine)
-    {
-        Box(32,Y-40,256,40,Panel);
-        Box(32,Y-40,4,40,Gold);
-        Label(TEXT("E"),50,Y-30,Gold,1.15f);
-        Label(TEXT("Operate track loader"),80,Y-29,FLinearColor::White);
-        return;
-    }
-    if (Machine->Preview)
-        return;
-    const auto& L = Machine->Rig;
-    Box(32,Y-100,365,100,Panel);
-    Box(32,Y-100,4,100,Gold);
-    Label(TEXT("L17   /   TRACK LOADER"),48,Y-88,Gold);
-    Label(FString::Printf(TEXT("%s   %.1f km/h"), L.Speed<0 ? TEXT("REV") : TEXT("FWD"),FMath::Abs(L.Speed)*.036),251,Y-88,FLinearColor::White);
-    Label(FString::Printf(TEXT("Bucket    %d / 520 L"),L.Bucket/1000),48,Y-59,FLinearColor::White);
-    Label(FString::Printf(TEXT("Load   %.0f%%"),L.Load*100),251,Y-59,FLinearColor::White);
-    Box(48,Y-25,179,6,FLinearColor(.09,.1,.11));
-    Box(48,Y-25,179.f*L.Bucket/L.Capacity,6,Gold);
-    Box(251,Y-25,125,6,FLinearColor(.09,.1,.11));
-    Box(251,Y-25,125*L.Load,6,Gold);
-    if (Canvas->SizeX/S > 1010)
-    {
-        const float X = Canvas->SizeX/S-530;
-        Box(X,Y-120,498,120,Panel);
-        Label(TEXT("1  Doors     2  Side     3  Park     Hold V  Doorway"),X+16,Y-110,Gold);
-        Label(FString::Printf(TEXT("Space  Return to dig       Lift  %.0f°      Tilt  %.0f°"),L.Lift,L.Curl),X+16,Y-83,FLinearColor::White);
-        Label(TEXT("WASD  Drive     Up / Down  Lift     Left / Right  Curl / Tip"),X+16,Y-57,FLinearColor::White);
-        Label(TEXT("C  Camera     E  Exit     K  Save     L  Load     H  Reset"),X+16,Y-31,Gold);
-    }
-    FString Text = Machine->Message;
-    if (Text.IsEmpty() && L.Blocked)
-        Text = TEXT("Lot boundary - reverse or steer away");
-    if (!Text.IsEmpty())
-    {
-        Box(32,30,476,42,Panel);
-        Label(Text,48,42,Gold);
-    }
 }

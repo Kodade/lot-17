@@ -27,6 +27,7 @@ struct Loader
     float Z = 0, Pitch = 0, Roll = 0, Speed = 0, Spin = 0, Load = 0;
     float HingeX = 0, HingeZ = 0, EdgeX = 0, EdgeZ = 0;
     int Bucket = 0;
+    int LanaiDepth = 0; // Derived from the construction save, outside the M1 soil format.
     bool Dirty = true, Blocked = false, Discharging = false;
 
     Loader();

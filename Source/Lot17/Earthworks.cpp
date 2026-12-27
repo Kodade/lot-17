@@ -45,6 +45,11 @@ int Loader::Total() const
 bool Loader::Fits(float Px, float Py, float Angle) const
 {
     const float C = std::cos(Angle * Rad), S = std::sin(Angle * Rad);
+    // Conservative bounds include the cutting edge even when steering in place.
+    if (LanaiDepth && Px + std::min(-131*C,254*C) - 100*std::abs(S) < LanaiDepth+55 &&
+        Py + std::min(-131*S,254*S) - 100*std::abs(C) < 330 &&
+        Py + std::max(-131*S,254*S) + 100*std::abs(C) > -330)
+        return false;
     for (int D : {-131, 254})
         for (int L : {-100, 100})
         {
@@ -270,7 +275,7 @@ bool Loader::Decode(const std::vector<uint8_t>& Bytes)
     for (float A : {New.X,New.Y,New.Yaw,New.Lift,New.Curl})
         if (!std::isfinite(A))
             return false;
-    if (std::abs(New.Yaw)>180 || !Fits(New.X,New.Y,New.Yaw) || New.Lift<0 || New.Lift>58 ||
+    if (std::abs(New.Yaw)>180 || !New.Fits(New.X,New.Y,New.Yaw) || New.Lift<0 || New.Lift>58 ||
         New.Curl < -54 || New.Curl > 34 || New.Bucket<0 || New.Bucket>Capacity ||
         New.Rest<0 || New.Rest>24 || New.Focus<0 || New.Focus>=Width*Rows)
         return false;

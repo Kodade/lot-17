@@ -101,6 +101,13 @@ int main()
     assert(Rig.Yaw - Heading > 60);
     Run({1},390);
     assert(Rig.Blocked && Rig.Speed == 0);
+    Rig = Loader();
+    Rig.X=850;
+    Rig.Y=0;
+    Rig.LanaiDepth=450;
+    Run({-1},280);
+    assert(Rig.Blocked && Rig.X-131>=505);
+    assert(Rig.Decode(Save) && Rig.LanaiDepth==0);
     std::mt19937 Random(17);
     auto Axis = [&]() { return float(int(Random()%3) - 1); };
     for (int I=0; I<180; ++I)

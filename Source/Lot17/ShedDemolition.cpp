@@ -243,6 +243,20 @@ void AShedDemolition::Snapshot(TArray<FTransform>& Poses) const
             Poses.Add(S.Body->GetComponentTransform());
 }
 
+void AShedDemolition::HaulAway()
+{
+    SetBroken(true);
+    SetActorTickEnabled(false);
+    Fragments->SetVisibility(false);
+    for (auto& Section : Pieces)
+    {
+        Section.Body->SetSimulatePhysics(false);
+        Section.Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Section.Body->SetVisibility(false,true);
+        Section.Released = true;
+    }
+}
+
 void AShedDemolition::Restore(const TArray<FTransform>& Poses)
 {
     const bool Down = !Poses.IsEmpty();
