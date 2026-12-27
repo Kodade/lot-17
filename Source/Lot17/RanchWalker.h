@@ -15,6 +15,7 @@ public:
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
 
 private:
+    void EnterLoader();
     void MoveForward(float Value);
     void Strafe(float Value);
 };

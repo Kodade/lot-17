@@ -1,4 +1,6 @@
 #include "RanchWalker.h"
+#include "TrackLoader.h"
+#include "EngineUtils.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -10,6 +12,7 @@ IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, Lot17, "Lot17");
 ARanchGameMode::ARanchGameMode()
 {
     DefaultPawnClass = ARanchWalker::StaticClass();
+    HUDClass = ARanchHUD::StaticClass();
 }
 
 ARanchWalker::ARanchWalker()
@@ -29,10 +32,18 @@ ARanchWalker::ARanchWalker()
 void ARanchWalker::SetupPlayerInputComponent(UInputComponent* Input)
 {
     Super::SetupPlayerInputComponent(Input);
+    Input->BindAction("Operate", IE_Pressed, this, &ARanchWalker::EnterLoader);
     Input->BindAxis("Forward", this, &ARanchWalker::MoveForward);
     Input->BindAxis("Strafe", this, &ARanchWalker::Strafe);
     Input->BindAxis("LookX", this, &APawn::AddControllerYawInput);
     Input->BindAxis("LookY", this, &APawn::AddControllerPitchInput);
+}
+
+void ARanchWalker::EnterLoader()
+{
+    TActorIterator<ATrackLoader> It(GetWorld());
+    if (It)
+        It->Enter(this);
 }
 
 void ARanchWalker::MoveForward(float Value)

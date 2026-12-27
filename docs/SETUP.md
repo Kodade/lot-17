@@ -4,7 +4,7 @@
 
 Use **WASD** to walk and the **mouse** to look around. The game starts just inside the sliding door. Walk out onto the path. Turn left before the shed, pass under the oak and walk out toward the lake. Turn around to see the house from the listing side. Quit the Mac app with **⌘Q**. In the editor, press **Esc** to end play.
 
-This is a scale study. The shed is solid, the equipment comes next and demolition follows that. The house interior and exterior finishes are placeholders.
+Press **E** from the doorway to jump into the loader or walk out and turn right to find it. [Try the first scoop](M1.md). The machine stays inside the practice yard. The shed is solid until M2. The house interior and exterior finishes are placeholders.
 
 ## First launch from source
 
@@ -18,10 +18,11 @@ This is a scale study. The shed is solid, the equipment comes next and demolitio
 - In the World Outliner, **Start** holds the initial player position and **Cameras** holds Doorway and Listing. The **Shed** actors carry the sight-line tag. **Limits** contains the invisible boundaries. They stop walking without hiding the lake from line traces.
 - In `Source/Lot17/RanchWalker.cpp`, adjust the camera offset, field of view and walk speed. The controls are in `Config/DefaultInput.ini`. The game mode and startup map are in `Config/DefaultEngine.ini`.
 - In `Content/Lot17/Materials`, edit the Color and Roughness parameters on the material instances. Vegetation uses vertex colors. The custom scenery meshes and stock Unreal shapes need no external packs.
+- The engine's bundled Procedural Mesh Component plugin draws the loader and the changing ground. The original equipment geometry, engine sound and granular sand pattern use no downloaded packs. Edit the sand material in `Content/Lot17/Materials/M_Fill`. See [loader tuning](M1.md) for controls and simulation settings.
 
 ## Verify
 
-`scripts/accept.sh` checks the Git index, text settings, milestone structure, links and storage pointers without Unreal. Stage any new assets first. Run the [walk test](M0.md) separately for actual gameplay, pictures and timing.
+`scripts/accept.sh` checks the Git index, text settings, milestone structure, links and storage pointers without Unreal. Stage any new assets first. Run `scripts/test-soil.sh` with a C++20 compiler. Run the [walk test](M0.md) and [loader test](M1.md) separately for gameplay, pictures and timing.
 
 ## Assets and collaboration
 

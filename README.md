@@ -2,12 +2,12 @@
 
 Buy the ugliest house on the best lot. Drive the loader, clear the view, build something worth keeping and see what it sells for.
 
-![Lakeview Ranch from the yard in the first playable Mac build](docs/playtest/Listing.jpg)
+![Carrying a scoop at Lakeview Ranch in the Mac build](docs/playtest/Loaded.jpg)
 
-**First playable walkthrough · Unreal Engine 5.9 · Mac Studio**
-Start at the sliding door. Walk left around the shed to see what it hides. Use **WASD** and the **mouse**, then **⌘Q** to quit. The house and yard are a scale study. The loader and soil are next.
+**Compact track loader · Unreal Engine 5.9 · Mac Studio**
+Press **E** at the sliding door to get in. Drive straight into the mound with **W**, curl back with **←** and lift with **↑**. Press **C** to see the bucket from outside. Drive ahead, tip with **→** and cross the pile you just made. Hold **Space** to level and lower the bucket for another pass.
 
-[Run on Studio](docs/SETUP.md) · [In-game views and tests](docs/M0.md) · [Build plan](docs/PLAN.md) · [Cairn](https://cairn.kodade.com/projects/38/boards/23)
+[Run on Studio](docs/SETUP.md) · [Loader controls and results](docs/M1.md) · [First walkthrough](docs/M0.md) · [Build plan](docs/PLAN.md) · [Cairn](https://cairn.kodade.com/projects/38/boards/23)
 
 ## Where we're headed
 
