@@ -1,8 +1,8 @@
 # Lot 17 — build plan
 
-Cypress Point · December 27, 2026 · Unreal Engine 5.9 · single-player on Mac Studio first
+Two-property playtest · December 27, 2026 · Unreal Engine 5.9 · single-player on Mac Studio first
 
-[M5 cottage](M5.md) · [M4 sale](M4.md) · [M3 lanai](M3.md) · [Design kit](DESIGN.md) · [M2 shed and lake](M2.md) · [M1 loader and soil](M1.md) · [M0 walkthrough](M0.md) · [Cairn board](https://cairn.kodade.com/projects/38/boards/23)
+[M6 playtest](M6.md) · [M5 cottage](M5.md) · [M4 sale](M4.md) · [M3 lanai](M3.md) · [Design kit](DESIGN.md) · [M2 shed and lake](M2.md) · [M1 loader and soil](M1.md) · [M0 walkthrough](M0.md) · [Cairn board](https://cairn.kodade.com/projects/38/boards/23)
 
 ## The first five minutes
 
@@ -92,7 +92,7 @@ Reuse the loader, terrain, framing, finishes and sale. Add foundation, floor, wa
 
 Refine cab controls, material scale, transitions, tool audio and lighting. Test controls, save recovery and fresh starts with another player. Record any missed performance targets and the settings used.
 
-**Playtest.** On Studio package from a clean checkout. Play both lots, compare the high-load scenes with M0, verify the save and sale history, and collect a second player's observations. Keep distribution private.
+**Playtest.** See [Studio results and the second-player checklist](M6.md). On Studio package from a clean checkout. Play both lots, compare the high-load scenes with M0, verify the save and sale history, and collect a second player's observations. Keep distribution private.
 
 ## Decisions to test while playing
 

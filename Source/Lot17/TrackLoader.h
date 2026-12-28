@@ -70,6 +70,9 @@ private:
     float Azimuth = 0, Elevation = -21;
     double Phase = 0, Rattle = 0, LeftTravel = 0, RightTravel = 0;
     bool BeltDirty = true, WideView = false;
+    // Suspension and pump response follow the rig without moving its cutting edge.
+    float CabPitch = 0, CabRoll = 0, LastSpeed = 0, Pump = 0;
+    double Whine = 0, Gravel = 0;
     int CrashSample = 0;
     FRandomStream RattleNoise{17};
 };

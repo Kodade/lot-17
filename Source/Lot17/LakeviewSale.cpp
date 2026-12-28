@@ -28,7 +28,7 @@ ALakeviewSale::ALakeviewSale()
         M->SetMaterial(0,Finish.Object);
         return M;
     };
-    Yard = Mesh(TEXT("Landscape"),TEXT("/Game/Lot17/Materials/M_Machine"));
+    Yard = Mesh(TEXT("Landscape"),TEXT("/Game/Lot17/Surfaces/M_Workshop"));
     Sign = Mesh(TEXT("For sale"),TEXT("/Game/Lot17/Signs/M_ForSale"));
     Rider = Mesh(TEXT("Sold"),TEXT("/Game/Lot17/Signs/M_Sold"));
     auto Hull = [&](const TCHAR* Name) {
@@ -50,11 +50,11 @@ void ALakeviewSale::BeginPlay()
     {
         auto* Part = It->GetStaticMeshComponent();
         const FVector P = It->GetActorLocation();
-        if (P.X<=0 && Part->GetMaterial(0) && Part->GetMaterial(0)->GetFName()==TEXT("MI_Stucco"))
+        if (P.X<=0 && Part->GetMaterial(0) && Part->GetMaterial(0)->GetFName()==TEXT("M_Render"))
             Walls.Add(Part,Part->GetMaterial(0));
         const UStaticMesh* Mesh = Part->GetStaticMesh();
         if (Mesh && P.X>=470 && P.X<=1590 && FMath::Abs(P.Y)<405 &&
-            (Mesh->GetFName()==TEXT("SM_Palmettos") || Mesh->GetFName()==TEXT("SM_WildGrass")))
+            (Mesh->GetFName()==TEXT("SM_Fans") || Mesh->GetFName()==TEXT("SM_WildGrass")))
             OldYard.Add(*It);
     }
     if (Walls.Num())

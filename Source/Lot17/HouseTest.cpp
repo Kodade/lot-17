@@ -5,8 +5,10 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputKeyEventArgs.h"
+#include "HAL/FileManager.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "UnrealClient.h"
 
 #if !UE_BUILD_SHIPPING
@@ -143,6 +145,9 @@ struct FHouseRoute
             break;
         case 7:
             if (Loader.Message!=TEXT("Cypress Point saved")) return Finish(false,TEXT("Checkpoint"));
+            // Simulate the next save stopping after a partial write, in the test folder only.
+            if (!FFileHelper::SaveStringToFile(TEXT("partial"),*(Site.RootPath()/TEXT("Site.bin.tmp"))))
+                return Finish(false,TEXT("Interrupted write fixture"));
             Tap(EKeys::H); Next(); break;
         case 8:
             Tap(EKeys::H); Next(); break;
@@ -153,6 +158,9 @@ struct FHouseRoute
         case 24:
             if (H.Next!=Task::Partitions || Site.Run!=Saved || H.Garden!=int(Garden) ||
                 H.Wide==int(Garden) || H.Liters()!=8640) return Finish(false,TEXT("Restore framing"));
+            if (!IFileManager::Get().Delete(*(Site.RootPath()/TEXT("Site.bin.tmp")),true))
+                return Finish(false,TEXT("Missing partial write"));
+            UE_LOG(LogTemp,Display,TEXT("HouseRoute recovered %s after interrupted save"),Name);
             Restored = true;
             Step = 6; At = Now; break;
         case 10:

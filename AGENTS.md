@@ -4,7 +4,7 @@ A first-person Unreal Engine 5.9 game about running equipment, building and flip
 
 ## Status
 
-Press N twice on foot to travel between Lakeview Ranch and Cypress Point. Each property has its own checkpoints and sale records. See [M5 cottage](docs/M5.md), [M4 sale](docs/M4.md), [M3 construction](docs/M3.md), [design kit](docs/DESIGN.md), [M2 demolition](docs/M2.md), [M1 controls](docs/M1.md), [M0 checks](docs/M0.md) and the [Cairn board](https://cairn.kodade.com/projects/38/boards/23). Use Cairn for tracking. M6 covers clean builds, recovery, performance and a second player’s feedback.
+Press N twice on foot to travel between Lakeview Ranch and Cypress Point. Each property has its own checkpoints and sale records. See [M6 polish and Studio results](docs/M6.md), [M5 cottage](docs/M5.md), [M4 sale](docs/M4.md), [M3 construction](docs/M3.md), [design kit](docs/DESIGN.md), [M2 demolition](docs/M2.md), [M1 controls](docs/M1.md), [M0 checks](docs/M0.md) and the [Cairn board](https://cairn.kodade.com/projects/38/boards/23). Use Cairn for tracking. Keep second-player observations separate from automated results.
 
 ## Commands
 

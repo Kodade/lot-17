@@ -16,7 +16,7 @@ using Ranch::Job;
 ALanaiSite::ALanaiSite()
 {
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Site"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Paint(TEXT("/Game/Lot17/Materials/M_Machine"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Paint(TEXT("/Game/Lot17/Surfaces/M_Workshop"));
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Stake(TEXT("/Game/Lot17/Signs/M_Stake"));
     auto Part = [&](const TCHAR* Name, UMaterialInterface* Material) {
         auto* Mesh = CreateDefaultSubobject<UProceduralMeshComponent>(Name);
@@ -51,7 +51,7 @@ void ALanaiSite::BeginPlay()
         const FVector P = It->GetActorLocation();
         if (P.X<0 || P.X>590 || FMath::Abs(P.Y)>390) continue;
         const UStaticMesh* Mesh = It->GetStaticMeshComponent()->GetStaticMesh();
-        if (Mesh && Mesh->GetFName()==TEXT("SM_Palmettos")) Plantings.Add(*It);
+        if (Mesh && Mesh->GetFName()==TEXT("SM_Fans")) Plantings.Add(*It);
     }
 }
 
@@ -86,6 +86,7 @@ void ALanaiSite::Release()
     if (Held)
     {
         Held = false;
+        Speaker->Stop();
         Progress = 0;
         Animate();
     }
@@ -175,6 +176,11 @@ void ALanaiSite::View(FMinimalViewInfo& Out) const
         Aim({D+455,-365,465},{D*.47,0,30},65);
 }
 
+void ALanaiSite::StopTool()
+{
+    Speaker->Stop();
+}
+
 // Short impacts, aggregate, saw motor and pneumatic exhaust. No looping assets.
 void ALanaiSite::Sound(Job Task, int Index)
 {
@@ -202,7 +208,16 @@ void ALanaiSite::Sound(Job Task, int Index)
         if (Scrape) V = (Low+.08*N)*(.69+.25*FMath::Cos(T*(Task==Job::Grade ? 23 : 37)));
         if (Task==Job::Mark) V = N*.12*FMath::Exp(-8*T);
         if (Task==Job::Saw) V = .26*N+.16*FMath::Sin(3900*T+65*FMath::Sin(11*T));
-        if (Task==Job::Nail) V = N*(1.5*FMath::Exp(-50*T)+.28*FMath::Exp(-9*T));
+        if (Task==Job::Post || Task==Job::Beam || Task==Job::Set)
+        {
+            const double Ring = FMath::Sin((516+Index*4)*T)+.41*FMath::Sin(1350*T);
+            V = .68*Ring*FMath::Exp(-17*T)+Low*2*FMath::Exp(-9*T);
+        }
+        if (Task==Job::Nail)
+        {
+            const double Snap = FMath::Exp(-57*T)+.42*FMath::Exp(-95*FMath::Abs(T-.042));
+            V = (N*1.32+.38*FMath::Sin(1650*T))*Snap+.42*Low*FMath::Exp(-8*T);
+        }
         const double Fade = FMath::Min(1.,(Samples.Num()-I)/640.);
         Samples[I] = int16(FMath::Clamp(V*Fade*14500.,-31000.,31000.));
     }

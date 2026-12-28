@@ -5,6 +5,7 @@
 #include "LakeviewSale.h"
 #include "ShedDemolition.h"
 #include "Camera/CameraTypes.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/InputComponent.h"
@@ -38,7 +39,7 @@ ATrackLoader::ATrackLoader()
         return Box;
     };
     Frame = Hull(TEXT("Frame"),{-9,0,99},{121,87,98});
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Paint(TEXT("/Game/Lot17/Materials/M_Machine.M_Machine"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Paint(TEXT("/Game/Lot17/Surfaces/M_Equipment"));
     auto Part = [&](const TCHAR* Name) {
         auto* P = CreateDefaultSubobject<UProceduralMeshComponent>(Name);
         P->SetupAttachment(RootComponent);
@@ -57,7 +58,7 @@ ATrackLoader::ATrackLoader()
     Hydraulics = Part(TEXT("Cylinders"));
     Stream = Part(TEXT("Discharge"));
     Ground = Part(TEXT("Work area"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Sand(TEXT("/Game/Lot17/Materials/M_Fill.M_Fill"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Sand(TEXT("/Game/Lot17/Surfaces/M_Earth"));
     Ground->SetMaterial(0,Sand.Object);
     Ground->SetAbsolute(true,true,true);
     Ground->SetCollisionProfileName(TEXT("BlockAll"));
@@ -195,7 +196,12 @@ void ATrackLoader::PressTool()
 
 void ATrackLoader::ReleaseTool()
 {
-    if (House) { House->Release(); return; }
+    if (House)
+    {
+        if (House->Held) Site->StopTool();
+        House->Release();
+        return;
+    }
     Site->Release();
 }
 
@@ -206,6 +212,7 @@ void ATrackLoader::RepeatWork()
 
 void ATrackLoader::Position(float X, float Y, float Heading, float ArmAngle, float View)
 {
+    CabPitch = CabRoll = LastSpeed = 0;
     Rig.X = X;
     Rig.Y = Y;
     Rig.Yaw = Heading;
@@ -280,7 +287,7 @@ void ATrackLoader::Exit()
         return;
     if ((Sale && Sale->Active()) || (House && !House->Driving()))
     {
-        if (House) House->Release();
+        if (House) ReleaseTool();
         const FVector Entry = House ? House->Entry() : FVector(120,0,118);
         const FRotator Facing = House ? House->GetActorRotation() : FRotator::ZeroRotator;
         if (!Walker->TeleportTo(Entry,Facing,true,true)) return;
@@ -325,6 +332,7 @@ void ATrackLoader::Exit()
 
 void ATrackLoader::SwitchView()
 {
+    GetWorld()->GetFirstPlayerController()->PlayerCameraManager->SetGameCameraCutThisFrame();
     if (House && !House->Driving()) { House->SwitchView(); return; }
     if (Sale && Sale->Active()) { Sale->CloseView = !Sale->CloseView; return; }
     if (Site->Building) { Site->Overview = !Site->Overview; return; }
@@ -336,14 +344,14 @@ void ATrackLoader::SwitchView()
 
 void ATrackLoader::LookAcross(float Amount)
 {
-    Azimuth = FRotator::NormalizeAxis(Azimuth + Amount*.24f);
+    Azimuth = FRotator::NormalizeAxis(Azimuth + Amount*(Follow ? .24f : .17f));
     if (!Follow)
         Azimuth = FMath::Clamp(Azimuth,-106.f,106.f);
 }
 
 void ATrackLoader::LookUp(float Amount)
 {
-    Elevation = FMath::Clamp(Elevation - Amount*.24f,-65.f,Follow ? -4.f : 50.f);
+    Elevation = FMath::Clamp(Elevation - Amount*(Follow ? .24f : .17f),-65.f,Follow ? -4.f : 50.f);
 }
 
 void ATrackLoader::CalcCamera(float Seconds, FMinimalViewInfo& Out)
@@ -368,8 +376,8 @@ void ATrackLoader::CalcCamera(float Seconds, FMinimalViewInfo& Out)
     }
     if (!Follow)
     {
-        Out.Location = GetActorTransform().TransformPosition({34,0,176});
-        Out.Rotation = (GetActorQuat()*FRotator(Elevation,Azimuth,0).Quaternion()).Rotator();
+        Out.Location = GetActorTransform().TransformPosition({34-CabPitch,CabRoll,176});
+        Out.Rotation = (GetActorQuat()*FRotator(Elevation+CabPitch,Azimuth,CabRoll).Quaternion()).Rotator();
         Out.FOV = 98;
         return;
     }
@@ -427,7 +435,10 @@ void ATrackLoader::Tick(float Seconds)
     Super::Tick(Seconds);
     if (!Controller)
         return;
-    Preview = (!House || !House->Driving()) && GetInputAxisValue("Doorway")>0;
+    const bool ShowView = (!House || !House->Driving()) && GetInputAxisValue("Doorway")>0;
+    if (ShowView!=Preview)
+        GetWorld()->GetFirstPlayerController()->PlayerCameraManager->SetGameCameraCutThisFrame();
+    Preview = ShowView;
     if (Sale) Sale->Album = GetInputAxisValue("PhotoAlbum")>0 && Sale->HasAlbum();
     Ranch::Input In{GetInputAxisValue("Forward"),GetInputAxisValue("Strafe"),
         GetInputAxisValue("Boom"),GetInputAxisValue("Tilt")};
@@ -499,6 +510,12 @@ void ATrackLoader::Tick(float Seconds)
     }
     if (Rig.Dirty && GroundAge>.04f)
         UpdateGround(false);
+    // Ease into acceleration, braking and cross-slope. Keep mouse aiming immediate.
+    const float Accel = (Rig.Speed-LastSpeed)/FMath::Max(.01f,Seconds);
+    CabPitch = FMath::FInterpTo(CabPitch,FMath::Clamp(Accel*.003f-Rig.Pitch*.4f,-3.f,3.f),Seconds,8);
+    CabRoll = FMath::FInterpTo(CabRoll,FMath::Clamp(Rig.Speed*Rig.Spin*.00011f-Rig.Roll*.46f,-3.f,3.f),Seconds,7);
+    LastSpeed = Rig.Speed;
+    Pump = FMath::FInterpTo(Pump,FMath::Min(1.f,FMath::Abs(In.Raise)+FMath::Abs(In.Curl)),Seconds,12);
     EngineAudio();
 }
 
@@ -516,6 +533,13 @@ void ATrackLoader::EngineAudio()
         Rattle = FMath::Fmod(Rattle + 2*UE_DOUBLE_PI*Clank/24000, 2*UE_DOUBLE_PI);
         const double Pulse = FMath::Sin(Phase)+.52*FMath::Sin(2*Phase)+.21*FMath::Sin(5*Phase);
         double Value = (1800+2100*Rig.Load)*Pulse + Clank*12*FMath::Sin(7*Rattle);
+        // Track shoes slap at the sprocket. High pressure adds a separate pump whine.
+        Whine = FMath::Fmod(Whine+2*UE_DOUBLE_PI*(359+6*Hz)/24000,2*UE_DOUBLE_PI);
+        const double Noise = RattleNoise.FRandRange(-1.f,1.f);
+        Gravel += .24*(Noise-Gravel);
+        const double Travel = FMath::Min(1.,Clank/28);
+        Value += Pump*(560*FMath::Sin(Whine)+1800*Gravel) +
+            Travel*(1800+4800*FMath::Exp(-4*Rattle))*Gravel;
         if (CrashSample>0)
         {
             // A short crack, then successively quieter metallic impacts as the roof lands.
@@ -646,6 +670,7 @@ void ATrackLoader::Save()
 
 void ATrackLoader::Reload()
 {
+    CabPitch = CabRoll = LastSpeed = Pump = 0;
     if (House)
     {
         if (!House->Load(Rig)) { Tell(TEXT("No compatible Cypress save")); return; }
@@ -688,6 +713,7 @@ void ATrackLoader::ResetYard()
     }
     ResetTime = 0;
     WideView = false;
+    CabPitch = CabRoll = LastSpeed = Pump = 0;
     Rig = Ranch::Loader();
     if (House)
     {

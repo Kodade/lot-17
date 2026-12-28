@@ -15,6 +15,8 @@ struct FShedRoute
 {
     TWeakObjectPtr<ATrackLoader> Machine;
     double At = FPlatformTime::Seconds();
+    double ImpactStart = 0, LastFrame = 0, Worst = 0;
+    int ImpactFrames = 0;
     int Stage = 0;
     bool Side = false;
     bool Record = false;
@@ -79,6 +81,14 @@ struct FShedRoute
             ++Stage;
             At = Now;
         };
+        // Sample the strike and first half-second of collapse before screenshot I/O.
+        if (!Record && (Stage==5 || Stage==6))
+        {
+            if (!ImpactFrames) ImpactStart = Now;
+            else Worst = FMath::Max(Worst,Now-LastFrame);
+            ++ImpactFrames;
+            LastFrame = Now;
+        }
         switch (Stage)
         {
         case 0:
@@ -128,6 +138,15 @@ struct FShedRoute
         case 6:
             if (Age>.51)
             {
+                if (!Record)
+                {
+                    if (ImpactFrames<2) return Finish(false,TEXT("No impact sample"));
+                    UE_LOG(LogTemp,Display,TEXT("ShedRoute impact %s frames=%d mean=%.2fms worst=%.2fms"),
+                        Side ? TEXT("Side") : TEXT("Front"),ImpactFrames-1,
+                        1000*(Now-ImpactStart)/(ImpactFrames-1),1000*Worst);
+                    ImpactFrames = 0;
+                    Worst = 0;
+                }
                 Shot(Side ? TEXT("SideBreak") : TEXT("DoorBreak"));
                 Next();
             }

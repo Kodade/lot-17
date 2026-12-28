@@ -60,6 +60,18 @@ maps = settings["/Script/EngineSettings.GameMapsSettings"]
 for key in ("EditorStartupMap", "GameDefaultMap"):
     check(maps[key] == "/Game/Lot17/Maps/LakeviewRanch.LakeviewRanch",
           f"{key} must open Lakeview Ranch")
+surfaces = Path("Content/Lot17/Surfaces")
+source = Path("scripts/author-surfaces.py").read_text()
+for script in ("author-surfaces", "dress-lots"):
+    path = Path(f"scripts/{script}.py")
+    compile(path.read_text(), str(path), "exec")
+for name in [*re.findall(r'^material\("(M_\w+)"', source, re.M),
+             "SM_Limbs", "SM_Canopy", "SM_Fans", "SM_Windbreak"]:
+    check(str(surfaces / (name+".uasset")) in tracked, f"Missing surface asset: {name}")
+for texture in ("brushed_concrete", "grass_ground", "grass_path_3", "grey_roof_01", "oak_wood_planks",
+                "plywood", "twigs_alpha", "twigs_diff"):
+    for suffix in ([""] if texture.startswith(("twigs","plywood")) else ["", "_N"]):
+        check(str(surfaces / f"T_{texture}{suffix}.uasset") in tracked, f"Missing scan: {texture}{suffix}")
 check("Content/Lot17/Materials/M_CottageGlass.uasset" in tracked, "Missing cottage glazing")
 for name in ("LakeviewRanch", "CypressPoint"):
     check(f"Content/Lot17/Maps/{name}.umap" in tracked, f"Missing level: {name}")

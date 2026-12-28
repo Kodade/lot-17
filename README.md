@@ -2,7 +2,9 @@
 
 Flip a lakeside ranch or start with bare dirt and build a one-bedroom cottage. Drive the loader, frame the view and see what the buyers offer.
 
-![Standing seam roof and timber porch at Cypress Point](docs/playtest/CypressExterior.jpg)
+![Cypress Point cottage and lake](docs/playtest/M6Cottage.jpg)
+
+[Compare both builds and try the new cab controls](docs/M6.md) · [Build on Mac](docs/SETUP.md)
 
 **Build at Cypress Point · Unreal Engine 5.9 · Mac Studio**
 

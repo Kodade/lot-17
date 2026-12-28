@@ -53,7 +53,7 @@ public:
 
 private:
     UProceduralMeshComponent *Body, *Workpiece, *Glazing, *Board, *Rider;
-    UPointLightComponent* Light;
+    UPointLightComponent *Light, *TableLight;
     FTransform Corner;
     TArray64<uint8> Before;
     void Rebuild();

@@ -30,6 +30,7 @@ public:
     bool Work(float Dt, float Slide);
     void View(FMinimalViewInfo& Out) const;
     FString Prompt() const;
+    void StopTool();
     void Sound(Ranch::Job Tool, int Index);
     bool OnLine() const { return FMath::Abs(Pencil)<=1.f; }
     TArray<FVector> Vertices() const;

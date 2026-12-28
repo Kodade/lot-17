@@ -6,18 +6,30 @@
 
 namespace Ranch
 {
+// Matches the material selector on M_Workshop. Keep mixed finishes in one draw.
+enum class Surface : uint8 { Painted, Timber, Oak, Concrete, Sod, Lit };
+
+struct Coating
+{
+    FColor Tint;
+    Surface Kind;
+    Coating(FColor Color, Surface Type = Surface::Painted) : Tint(Color), Kind(Type) {}
+};
+
 // Build each rigid group as a single section. A vertex's alpha controls roughness.
 struct Mesh
 {
     TArray<FVector> Points, Normals;
-    TArray<FVector2D> UV;
+    TArray<FVector2D> UV, HalfSize, Finish;
+    TArray<FProcMeshTangent> Tangents;
     TArray<FColor> Colors;
     TArray<int32> Triangles;
 
-    void Face(FVector A, FVector B, FVector C, FVector D, FColor Color);
-    void Box(FVector Center, FVector Size, FColor Color, FRotator Rotation = FRotator::ZeroRotator);
-    void Beam(FVector A, FVector B, double Width, double Depth, FColor Color);
-    void Tube(FVector A, FVector B, double Radius, FColor Color, int Sides = 12);
+    void Face(FVector A, FVector B, FVector C, FVector D, Coating Color);
+    void Print(FVector A, FVector B, FVector C, FVector D);
+    void Box(FVector Center, FVector Size, Coating Color, FRotator Rotation = FRotator::ZeroRotator);
+    void Beam(FVector A, FVector B, double Width, double Depth, Coating Color);
+    void Tube(FVector A, FVector B, double Radius, Coating Color, int Sides = 12);
     void Send(UProceduralMeshComponent* Target, bool Collision = false) const;
 };
 
