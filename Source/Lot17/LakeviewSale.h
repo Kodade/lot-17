@@ -42,6 +42,7 @@ public:
     int ClearRays() const;
     FString Folder() const;
     static FString AlbumRoot();
+    static bool Photo(AActor* Owner, const FTransform& Camera, TArray64<uint8>& Bytes, float Exposure = .65f);
     static bool ReadClosing(const FGuid& Id, FClosing& Record);
 
     EMarket Mode = EMarket::Closed;
@@ -66,6 +67,5 @@ private:
     TArray64<uint8> Before;
     void Refresh();
     void DressYard();
-    bool Photo(TArray64<uint8>& Bytes);
     void ShowRecord(const FClosing& Record);
 };

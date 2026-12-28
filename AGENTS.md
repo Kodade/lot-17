@@ -4,7 +4,7 @@ A first-person Unreal Engine 5.9 game about running equipment, building and flip
 
 ## Status
 
-Lakeview Ranch has a driveable loader, movable soil, a breakable shed, a buildable timber lanai and a complete sale and replay loop. See [M4 sale](docs/M4.md), [M3 construction](docs/M3.md), [design kit](docs/DESIGN.md), [M2 demolition](docs/M2.md), [M1 controls](docs/M1.md), [M0 checks](docs/M0.md) and the [Cairn board](https://cairn.kodade.com/projects/38/boards/23). Use Cairn for tracking. The next milestone is building a house on a vacant lot.
+Press N twice on foot to travel between Lakeview Ranch and Cypress Point. Each property has its own checkpoints and sale records. See [M5 cottage](docs/M5.md), [M4 sale](docs/M4.md), [M3 construction](docs/M3.md), [design kit](docs/DESIGN.md), [M2 demolition](docs/M2.md), [M1 controls](docs/M1.md), [M0 checks](docs/M0.md) and the [Cairn board](https://cairn.kodade.com/projects/38/boards/23). Use Cairn for tracking. M6 covers clean builds, recovery, performance and a second player’s feedback.
 
 ## Commands
 
@@ -12,9 +12,10 @@ Lakeview Ranch has a driveable loader, movable soil, a breakable shed, a buildab
 - `scripts/test-soil.sh` builds and tests the standalone C++ soil model. Run it with the repository checks.
 - `scripts/test-lanai.sh` checks construction quantities, sequence and costs.
 - `scripts/test-flip.sh` checks both buyers, costs, sight lines and margins.
+- `scripts/test-cottage.sh` checks the new construction sequence, grading and offers.
 - `scripts/editor-mac.sh` compiles the editor module and opens the project on Studio.
 - `scripts/build-mac.sh` packages locally on a configured Mac. See [setup](docs/SETUP.md).
-- The five game routes use `-Lot17WalkTest`, `-Lot17LoaderTest`, `-Lot17ShedTest`, `-Lot17LanaiTest` and `-Lot17SaleTest -Lot17FullFlip` separately. Require the matching PASS marker in each log.
+- The six game routes use `-Lot17WalkTest`, `-Lot17LoaderTest`, `-Lot17ShedTest`, `-Lot17LanaiTest`, `-Lot17SaleTest -Lot17FullFlip` and `-Lot17HouseTest` separately. Require the matching PASS marker in each log.
 
 ## Working in Unreal
 

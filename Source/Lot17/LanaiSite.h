@@ -30,6 +30,7 @@ public:
     bool Work(float Dt, float Slide);
     void View(FMinimalViewInfo& Out) const;
     FString Prompt() const;
+    void Sound(Ranch::Job Tool, int Index);
     bool OnLine() const { return FMath::Abs(Pencil)<=1.f; }
     TArray<FVector> Vertices() const;
 
@@ -41,7 +42,6 @@ private:
     UAudioComponent* Speaker;
     UPROPERTY() TObjectPtr<USoundWaveProcedural> Effect;
     bool Held = false;
-    void Sound();
     void Rebuild();
     void Animate();
 };

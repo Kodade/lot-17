@@ -21,7 +21,10 @@ check(project["FileVersion"] == 3 and project["EngineAssociation"] == "5.9",
 check(any(module["Name"] == "Lot17" and module["Type"] == "Runtime"
           for module in project.get("Modules", [])), "Missing Lot17 runtime module")
 settings = configparser.ConfigParser()
-settings.read(["Config/DefaultEngine.ini", "Config/DefaultGame.ini"])
+settings.read("Config/DefaultEngine.ini")
+# Unreal repeats +MapsToCook for each map. Check this array separately.
+game = Path("Config/DefaultGame.ini").read_text().splitlines()
+settings.read_string("\n".join(line for line in game if not line.startswith("+MapsToCook=")))
 check(settings["/Script/EngineSettings.GeneralProjectSettings"]["ProjectName"] == "Lot 17",
       "Game name missing or incorrect")
 renderer = settings["/Script/Engine.RendererSettings"]
@@ -57,7 +60,11 @@ maps = settings["/Script/EngineSettings.GameMapsSettings"]
 for key in ("EditorStartupMap", "GameDefaultMap"):
     check(maps[key] == "/Game/Lot17/Maps/LakeviewRanch.LakeviewRanch",
           f"{key} must open Lakeview Ranch")
-check("Content/Lot17/Maps/LakeviewRanch.umap" in tracked, "Startup level is missing")
+check("Content/Lot17/Materials/M_CottageGlass.uasset" in tracked, "Missing cottage glazing")
+for name in ("LakeviewRanch", "CypressPoint"):
+    check(f"Content/Lot17/Maps/{name}.umap" in tracked, f"Missing level: {name}")
+    check(f'+MapsToCook=(FilePath="/Game/Lot17/Maps/{name}")' in game,
+          f"Missing packaged level: {name}")
 check(maps["GlobalDefaultGameMode"] == "/Script/Lot17.RanchGameMode", "Wrong game mode")
 for name in filter(None, tracked):
     path = Path(name)

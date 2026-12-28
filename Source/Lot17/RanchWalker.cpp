@@ -1,6 +1,7 @@
 #include "RanchWalker.h"
 #include "TrackLoader.h"
 #include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -32,6 +33,7 @@ ARanchWalker::ARanchWalker()
 void ARanchWalker::SetupPlayerInputComponent(UInputComponent* Input)
 {
     Super::SetupPlayerInputComponent(Input);
+    Input->BindAction("Travel",IE_Pressed,this,&ARanchWalker::Travel);
     Input->BindAction("Operate", IE_Pressed, this, &ARanchWalker::EnterLoader);
     Input->BindAxis("Forward", this, &ARanchWalker::MoveForward);
     Input->BindAxis("Strafe", this, &ARanchWalker::Strafe);
@@ -39,8 +41,26 @@ void ARanchWalker::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAxis("LookY", this, &APawn::AddControllerPitchInput);
 }
 
+bool ARanchWalker::Cypress() const
+{
+    return GetWorld()->GetMapName().EndsWith(TEXT("CypressPoint"));
+}
+
+bool ARanchWalker::Leaving() const
+{
+    return TravelUntil>GetWorld()->GetTimeSeconds();
+}
+
+void ARanchWalker::Travel()
+{
+    if (Leaving())
+        UGameplayStatics::OpenLevel(this,Cypress() ? TEXT("/Game/Lot17/Maps/LakeviewRanch") : TEXT("/Game/Lot17/Maps/CypressPoint"));
+    else TravelUntil = GetWorld()->GetTimeSeconds()+4;
+}
+
 void ARanchWalker::EnterLoader()
 {
+    TravelUntil = 0;
     TActorIterator<ATrackLoader> It(GetWorld());
     if (It)
         It->Enter(this);

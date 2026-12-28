@@ -142,7 +142,9 @@ void ARanchGameMode::StartPlay()
     Super::StartPlay();
     ATrackLoader* Machine = GetWorld()->SpawnActor<ATrackLoader>();
 #if !UE_BUILD_SHIPPING
-    if (FApp::IsGame() && !GIsEditor && FParse::Param(FCommandLine::Get(), TEXT("Lot17SaleTest")))
+    if (FApp::IsGame() && !GIsEditor && FParse::Param(FCommandLine::Get(), TEXT("Lot17HouseTest")))
+        StartHouseTest(Machine);
+    else if (FApp::IsGame() && !GIsEditor && FParse::Param(FCommandLine::Get(), TEXT("Lot17SaleTest")))
     {
         if (FParse::Param(FCommandLine::Get(), TEXT("Lot17FullFlip"))) StartLanaiTest(Machine);
         else StartSaleTest(Machine);

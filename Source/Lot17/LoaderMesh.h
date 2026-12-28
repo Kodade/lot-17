@@ -30,3 +30,9 @@ void Payload(Mesh& M);
 void FallingSoil(Mesh& M, const Loader& State, double Time);
 void Yard(Mesh& M, const Loader& State);
 }
+
+namespace Staging
+{
+void Furniture(Ranch::Mesh& M, const FVector& P, bool Dining);
+void Pot(Ranch::Mesh& M, FVector P, double R);
+}

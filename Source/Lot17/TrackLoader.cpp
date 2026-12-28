@@ -1,6 +1,7 @@
 #include "TrackLoader.h"
 #include "RanchWalker.h"
 #include "LanaiSite.h"
+#include "CottageSite.h"
 #include "LakeviewSale.h"
 #include "ShedDemolition.h"
 #include "Camera/CameraTypes.h"
@@ -69,9 +70,14 @@ ATrackLoader::ATrackLoader()
 void ATrackLoader::BeginPlay()
 {
     Super::BeginPlay();
-    Sale = GetWorld()->SpawnActor<ALakeviewSale>();
+    if (GetWorld()->GetMapName().EndsWith(TEXT("CypressPoint")))
+        House = GetWorld()->SpawnActor<ACottageSite>();
+    else
+    {
+        Sale = GetWorld()->SpawnActor<ALakeviewSale>();
+        Shed = GetWorld()->SpawnActor<AShedDemolition>();
+    }
     Site = GetWorld()->SpawnActor<ALanaiSite>();
-    Shed = GetWorld()->SpawnActor<AShedDemolition>();
     auto Build = [](auto Make, UProceduralMeshComponent* Target) {
         Ranch::Mesh Geometry;
         Make(Geometry);
@@ -120,6 +126,17 @@ void ATrackLoader::SetupPlayerInputComponent(UInputComponent* Input)
 
 void ATrackLoader::Presentation()
 {
+    if (House)
+    {
+        // Park the machine off site. Keep the graded soil under the house.
+        TInlineComponentArray<UProceduralMeshComponent*> Parts(this);
+        for (auto* Part : Parts)
+            Part->SetHiddenInGame(Part==Ground ? House->Plan.Done() : !House->Driving());
+        SetActorEnableCollision(House->Driving());
+        if (!House->Driving()) Motor->Stop();
+        else if (!Motor->IsPlaying()) Motor->Play();
+        return;
+    }
     const bool Showing = Sale->Active();
     SetActorHiddenInGame(Showing);
     SetActorEnableCollision(!Showing);
@@ -128,6 +145,7 @@ void ATrackLoader::Presentation()
 
 void ATrackLoader::FinishHouse()
 {
+    if (House) { if (House->Mode==EHouseMode::Offers) House->List(); return; }
     if (Site->Plan.Next()!=Ranch::Job::Enjoy || Sale->Sold()) return;
     if (!Site->Building) ToggleBuild();
     Message.Reset();
@@ -137,16 +155,25 @@ void ATrackLoader::FinishHouse()
 
 void ATrackLoader::ListHouse()
 {
+    if (House) { if (House->Mode==EHouseMode::Build) House->List(); return; }
     if (Sale->Active()) Sale->List();
 }
 
 void ATrackLoader::AcceptOffer()
 {
+    if (House) { if (!Preview) House->Sell(); return; }
     if (!Sale->Album && !Preview) Sale->Accept();
 }
 
 void ATrackLoader::ToggleBuild()
 {
+    if (House)
+    {
+        House->Survey(Rig);
+        Presentation();
+        Message.Reset();
+        return;
+    }
     if (Sale->Active()) return;
     if (!Shed->IsDown() || !Shed->CanSave())
     {
@@ -162,11 +189,13 @@ void ATrackLoader::ToggleBuild()
 
 void ATrackLoader::PressTool()
 {
+    if (House) { if (!Preview) House->Press(*Site); return; }
     if (Site->Building && !Preview) Site->Press();
 }
 
 void ATrackLoader::ReleaseTool()
 {
+    if (House) { House->Release(); return; }
     Site->Release();
 }
 
@@ -191,6 +220,7 @@ void ATrackLoader::Position(float X, float Y, float Heading, float ArmAngle, flo
 
 void ATrackLoader::LineUpDoors()
 {
+    if (House) { House->Choose(0); return; }
     if (Sale->Active()) { Sale->Choose(0); return; }
     if (Site->Building) { Site->Select(Ranch::Lanai::Compact); return; }
     if (Rig.LanaiDepth) { Tell(TEXT("Lanai in place. Use B to inspect it.")); return; }
@@ -201,6 +231,7 @@ void ATrackLoader::LineUpDoors()
 
 void ATrackLoader::LineUpSide()
 {
+    if (House) { House->Choose(1); return; }
     if (Sale->Active()) { Sale->Choose(1); return; }
     if (Site->Building) { Site->Select(Ranch::Lanai::Deep); return; }
     if (Rig.LanaiDepth) { Tell(TEXT("Lanai in place. Use B to inspect it.")); return; }
@@ -211,11 +242,12 @@ void ATrackLoader::LineUpSide()
 
 void ATrackLoader::Park()
 {
-    if (Sale->Active()) { Sale->Choose(2); return; }
+    if (House && !House->Driving()) { House->Choose(2); return; }
+    if (Sale && Sale->Active()) { Sale->Choose(2); return; }
     if (Site->Building) return;
     WideView = false;
     Position(430,800,0,0,-56);
-    Tell(TEXT("Parked     /     Hold V for the doorway"));
+    Tell(House ? TEXT("Lined up with the mound") : TEXT("Parked     /     Hold V for the doorway"));
 }
 
 void ATrackLoader::Enter(ARanchWalker* Player)
@@ -231,13 +263,14 @@ void ATrackLoader::Enter(ARanchWalker* Player)
     Player->SetActorEnableCollision(false);
     Player->SetActorHiddenInGame(true);
     Driver->Possess(this);
-    if (Shed->HasDoorway && !Shed->IsDown()) Sale->Start(Shed->Doorway);
+    if (House) House->PhotographLot();
+    if (Shed && Shed->HasDoorway && !Shed->IsDown()) Sale->Start(Shed->Doorway);
     Follow = false;
     Azimuth = 0;
     Elevation = -21;
     UpdateGround(false);
     EngineAudio();
-    if (!Site->Building) Motor->Play();
+    if (!Site->Building && (!House || House->Driving())) Motor->Play();
     SetActorTickEnabled(true);
 }
 
@@ -245,9 +278,14 @@ void ATrackLoader::Exit()
 {
     if (!Controller || !Walker)
         return;
-    if (Sale->Active())
+    if ((Sale && Sale->Active()) || (House && !House->Driving()))
     {
-        if (!Walker->TeleportTo(FVector(120,0,118),FRotator::ZeroRotator,true,true)) return;
+        if (House) House->Release();
+        const FVector Entry = House ? House->Entry() : FVector(120,0,118);
+        const FRotator Facing = House ? House->GetActorRotation() : FRotator::ZeroRotator;
+        if (!Walker->TeleportTo(Entry,Facing,true,true)) return;
+        Walker->SetActorRotation(Facing);
+        Controller->SetControlRotation(Facing);
         Walker->Visiting = true;
         Walker->SetActorEnableCollision(true);
         Walker->SetActorHiddenInGame(false);
@@ -287,7 +325,8 @@ void ATrackLoader::Exit()
 
 void ATrackLoader::SwitchView()
 {
-    if (Sale->Active()) { Sale->CloseView = !Sale->CloseView; return; }
+    if (House && !House->Driving()) { House->SwitchView(); return; }
+    if (Sale && Sale->Active()) { Sale->CloseView = !Sale->CloseView; return; }
     if (Site->Building) { Site->Overview = !Site->Overview; return; }
     WideView = false;
     Follow = !Follow;
@@ -309,6 +348,7 @@ void ATrackLoader::LookUp(float Amount)
 
 void ATrackLoader::CalcCamera(float Seconds, FMinimalViewInfo& Out)
 {
+    if (House && !House->Driving()) { House->View(Out,Preview); return; }
     if (Preview && Shed && Shed->HasDoorway)
     {
         Out.Location = Shed->Doorway.GetLocation();
@@ -387,8 +427,8 @@ void ATrackLoader::Tick(float Seconds)
     Super::Tick(Seconds);
     if (!Controller)
         return;
-    Preview = GetInputAxisValue("Doorway")>0;
-    Sale->Album = GetInputAxisValue("PhotoAlbum")>0 && Sale->HasAlbum();
+    Preview = (!House || !House->Driving()) && GetInputAxisValue("Doorway")>0;
+    if (Sale) Sale->Album = GetInputAxisValue("PhotoAlbum")>0 && Sale->HasAlbum();
     Ranch::Input In{GetInputAxisValue("Forward"),GetInputAxisValue("Strafe"),
         GetInputAxisValue("Boom"),GetInputAxisValue("Tilt")};
     GroundAge += Seconds;
@@ -396,7 +436,18 @@ void ATrackLoader::Tick(float Seconds)
     ResetTime -= Seconds;
     if (NoticeTime <= 0)
         Message.Reset();
-    if (Sale->Active() || Sale->Album) return;
+    if (House)
+    {
+        House->Album = House->Mode==EHouseMode::Sold && GetInputAxisValue("PhotoAlbum")>0 && House->HasAlbum();
+        if (House->Driving() && Rig.Bucket>=House->Plan.Threshold) House->Error.Reset();
+        if (!House->Driving())
+        {
+            if (House->Work(Seconds,Rig)) UpdateGround(false);
+            Ground->SetHiddenInGame(House->Plan.Done());
+            return;
+        }
+    }
+    if (Sale && (Sale->Active() || Sale->Album)) return;
     if (Site->Building)
     {
         if (Site->Work(Seconds,In.Turn) && Site->Plan.Step==1)
@@ -434,7 +485,7 @@ void ATrackLoader::Tick(float Seconds)
     {
         const FVector Previous = Lip->GetComponentLocation();
         UpdateMachine();
-        if (!Shed->IsDown())
+        if (!House && !Shed->IsDown())
         {
             const FVector Motion = (Lip->GetComponentLocation()-Previous)/FMath::Max(Seconds,Rig.Dt);
             if (Shed->Strike(Lip,Motion) || Shed->Strike(Frame,Motion))
@@ -548,6 +599,11 @@ static bool ReadYard(const FString& Path, Ranch::Loader& Target, TArray<FTransfo
 
 void ATrackLoader::Save()
 {
+    if (House)
+    {
+        Tell(House->Save(Rig) ? TEXT("Cypress Point saved") : TEXT("Save failed. Existing file kept."));
+        return;
+    }
     const FString Path = YardFile(), Temp = Path + TEXT(".tmp");
     if (!Shed->CanSave())
     {
@@ -590,6 +646,15 @@ void ATrackLoader::Save()
 
 void ATrackLoader::Reload()
 {
+    if (House)
+    {
+        if (!House->Load(Rig)) { Tell(TEXT("No compatible Cypress save")); return; }
+        UpdateMachine();
+        UpdateGround(false);
+        Presentation();
+        Tell(TEXT("Cypress Point restored"));
+        return;
+    }
     TArray<FTransform> Poses;
     Ranch::Lanai Plan;
     Ranch::Finishes Picks;
@@ -624,6 +689,18 @@ void ATrackLoader::ResetYard()
     ResetTime = 0;
     WideView = false;
     Rig = Ranch::Loader();
+    if (House)
+    {
+        House->Reset();
+        UpdateMachine();
+        UpdateGround(false);
+        Presentation();
+        Follow = false;
+        Azimuth = 0;
+        Elevation = -21;
+        Tell(TEXT("Vacant lot restored. Checkpoint kept."));
+        return;
+    }
     Sale->Reset();
     Presentation();
     Site->Restore({},false);

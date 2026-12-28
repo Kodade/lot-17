@@ -87,7 +87,7 @@ void ALakeviewSale::BeginPlay()
 void ALakeviewSale::Start(const FTransform& Camera)
 {
     Door = Camera;
-    if (Before.IsEmpty()) Photo(Before);
+    if (Before.IsEmpty()) Photo(this,Door,Before);
 }
 
 void ALakeviewSale::Open(const Ranch::Lanai& Plan)
@@ -196,12 +196,12 @@ void ALakeviewSale::Restore(const FGuid& Id, Ranch::Finishes Choices, Ranch::Lan
 }
 
 // Capture the same lens without the HUD, independent of the player's monitor.
-bool ALakeviewSale::Photo(TArray64<uint8>& Bytes)
+bool ALakeviewSale::Photo(AActor* Owner, const FTransform& Camera, TArray64<uint8>& Bytes, float Exposure)
 {
-    auto* Target = NewObject<UTextureRenderTarget2D>(this);
+    auto* Target = NewObject<UTextureRenderTarget2D>(Owner);
     Target->InitCustomFormat(1280,720,PF_B8G8R8A8,false);
     Target->UpdateResourceImmediate(true);
-    auto* Capture = NewObject<USceneCaptureComponent2D>(this);
+    auto* Capture = NewObject<USceneCaptureComponent2D>(Owner);
     Capture->bCaptureEveryFrame = false;
     Capture->bCaptureOnMovement = false;
     Capture->TextureTarget = Target;
@@ -213,8 +213,8 @@ bool ALakeviewSale::Photo(TArray64<uint8>& Bytes)
     Post.bOverride_DynamicGlobalIlluminationMethod = true;
     Post.DynamicGlobalIlluminationMethod = EDynamicGlobalIlluminationMethod::Lumen;
     Post.bOverride_AutoExposureBias = true;
-    Post.AutoExposureBias = .65f;
-    Capture->SetWorldTransform(Door);
+    Post.AutoExposureBias = Exposure;
+    Capture->SetWorldTransform(Camera);
     Capture->RegisterComponent();
     Capture->CaptureScene(); // Warm the indirect light history before reading the frame.
     Capture->CaptureScene();
@@ -279,7 +279,7 @@ void ALakeviewSale::Accept()
         Built.Depth,Picks.Paint,Picks.Yard,Picks.Furniture,Selected,Price.Rays,Price.Offers[0],Price.Offers[1],Price.Cost);
     TArray64<uint8> After;
     // Only the final receipt commits the sale. Interrupted photo writes can be retried.
-    if (Files.FileExists(*Receipt) || Before.IsEmpty() || !Photo(After) ||
+    if (Files.FileExists(*Receipt) || Before.IsEmpty() || !Photo(this,Door,After) ||
         !Files.MakeDirectory(*Dir,true) || !FFileHelper::SaveArrayToFile(Before,*(Dir/TEXT("Before.png"))) ||
         !FFileHelper::SaveArrayToFile(After,*(Dir/TEXT("After.png"))) ||
         !FFileHelper::SaveStringToFile(Summary,*Temp) || !Files.Move(*Receipt,*Temp,false))

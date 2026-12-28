@@ -78,7 +78,7 @@ void ALanaiSite::Press()
     if (Crew || Held || Plan.Next()==Job::Enjoy || (Plan.Next()==Job::Mark && !OnLine()))
         return;
     Held = true;
-    Sound();
+    Sound(Plan.Next(),Plan.Step);
 }
 
 void ALanaiSite::Release()
@@ -97,7 +97,7 @@ void ALanaiSite::ToggleCrew()
     {
         Crew = !Crew;
         Progress = 0;
-        if (Crew) Sound();
+        if (Crew) Sound(Plan.Next(),Plan.Step);
         Animate();
     }
 }
@@ -127,7 +127,7 @@ bool ALanaiSite::Work(float Dt, float Slide)
     Pencil = Plan.Fastened()%2 ? 12 : -12;
     if (Plan.Next()==Job::Enjoy) Crew = Overview = false;
     Rebuild();
-    if (Crew) Sound();
+    if (Crew) Sound(Plan.Next(),Plan.Step);
     return true;
 }
 
@@ -176,7 +176,7 @@ void ALanaiSite::View(FMinimalViewInfo& Out) const
 }
 
 // Short impacts, aggregate, saw motor and pneumatic exhaust. No looping assets.
-void ALanaiSite::Sound()
+void ALanaiSite::Sound(Job Task, int Index)
 {
     Speaker->Stop();
     if (!Effect)
@@ -188,18 +188,17 @@ void ALanaiSite::Sound()
         Speaker->SetSound(Effect);
     }
     Effect->ResetAudio();
-    const Job Task = Plan.Next();
     const bool Scrape = Task==Job::Grade || Task==Job::Pour || Task==Job::Screed;
     Effect->Duration = Crew ? .21f : Scrape ? 1.65f : .65f;
     TArray<int16> Samples;
     Samples.SetNumUninitialized(int(24000*Effect->Duration));
-    FRandomStream Noise(423+Plan.Step);
+    FRandomStream Noise(423+Index);
     double Low = 0;
     for (int I=0; I<Samples.Num(); ++I)
     {
         const double T = I/24000., N = Noise.FRandRange(-1,1);
         Low += (N-Low)*(Task==Job::Pour ? .058 : .18);
-        double V = (Low*1.9+.36*FMath::Sin(T*(650+Plan.Step*24)))*FMath::Exp(-12*T);
+        double V = (Low*1.9+.36*FMath::Sin(T*(650+Index*24)))*FMath::Exp(-12*T);
         if (Scrape) V = (Low+.08*N)*(.69+.25*FMath::Cos(T*(Task==Job::Grade ? 23 : 37)));
         if (Task==Job::Mark) V = N*.12*FMath::Exp(-8*T);
         if (Task==Job::Saw) V = .26*N+.16*FMath::Sin(3900*T+65*FMath::Sin(11*T));
