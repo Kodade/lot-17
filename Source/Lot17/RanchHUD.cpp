@@ -1,5 +1,6 @@
 #include "TrackLoader.h"
 #include "RanchWalker.h"
+#include "CottageSite.h"
 #include "LanaiSite.h"
 #include "LakeviewSale.h"
 #include "ShedDemolition.h"
@@ -84,14 +85,25 @@ void ARanchHUD::DrawHUD()
         Panel(40,Bottom-66,337,66);
         Sprite("OnFoot",60,Bottom-51,34,34,Mist);
         const auto* Walker = Cast<ARanchWalker>(PlayerOwner->GetPawn());
-        Key(TEXT("E"),Walker && Walker->Visiting ? TEXT("Return to sale") : TEXT("Operate track loader"),112,Bottom-51);
+        const bool Cypress = Walker && Walker->Cypress();
+        Key(TEXT("E"),Walker && Walker->Visiting ? (Cypress ? TEXT("Return to site") : TEXT("Return to sale")) :
+            TEXT("Operate track loader"),112,Bottom-51);
+        if (Walker && Walker->Leaving())
+        {
+            Panel(392,Bottom-66,619,66);
+            Key(TEXT("N"),TEXT("Press again to travel. Unsaved work will be lost."),414,Bottom-51);
+        }
+        else
+        {
+            Panel(392,Bottom-66,420,66);
+            Key(TEXT("N"),Cypress ? TEXT("Travel to Lakeview Ranch") : TEXT("Build a house at Cypress Point"),414,Bottom-51);
+        }
         return;
     }
     const auto& Rig = Machine->Rig;
     const ALanaiSite& Site = *Machine->Site;
     const auto& Plan = Site.Plan;
     const Job Task = Plan.Next();
-    const auto& Sale = *Machine->Sale;
     auto Money = [](int Cents) { return FString(TEXT("$"))+FText::AsNumber(Cents/100).ToString(); };
     auto Buyers = [&](float X,float Y) {
         Panel(X,Y,554,127);
@@ -100,21 +112,167 @@ void ARanchHUD::DrawHUD()
         Sprite("Shade",X+19,Y+72,36,36,LoaderGold);
         Label(TEXT("The Riveras    Shade, flowers and lakeside dining"),X+70,Y+78,Stucco,20);
     };
-    if (Sale.Album && Sale.HasAlbum())
-    {
-        const auto& Last = Sale.Latest;
+    auto Album = [&](const TCHAR* Name, UTexture2D* Before, UTexture2D* After, const Ranch::Listing& Price, int Buyer) {
         const float W = 855, Top = (Bottom-596)/2, X0 = (Right+40)/2-W-16;
         Panel(X0-22,Top-30,2*W+76,704);
-        Label(TEXT("Lakeview Ranch"),X0,Top,Stucco,36,"Display");
-        Label(TEXT("Sold   ")+Money(Last.Price.Offers[Last.Buyer])+TEXT("     /     Net   ")+Money(Last.Price.Net(Last.Buyer)),
+        Label(Name,X0,Top,Stucco,36,"Display");
+        Label(TEXT("Sold   ")+Money(Price.Offers[Buyer])+TEXT("     /     Net   ")+Money(Price.Net(Buyer)),
             X0+1250,Top+4,LoaderGold,28);
         for (int I=0; I<2; ++I)
         {
             const float X = X0+I*(W+32);
-            DrawTexture(I ? Sale.AfterImage.Get() : Sale.BeforeImage.Get(),X*S,(Top+74)*S,W*S,W*.5625f*S,0,0,1,1);
+            DrawTexture(I ? After : Before,X*S,(Top+74)*S,W*S,W*.5625f*S,0,0,1,1);
             Label(I ? TEXT("Closing day") : TEXT("Purchase day"),X,Top+570,Stucco,33,"Marker");
         }
         Label(TEXT("Release P to go back"),X0+1486,Top+615,Mist,19);
+    };
+    if (Machine->House)
+    {
+        const auto& House = *Machine->House;
+        const auto& H = House.Plan;
+        const auto& Bid = House.Bids;
+        if (House.Album && House.Mode==EHouseMode::Sold)
+        {
+            Album(TEXT("Cypress Point"),House.BeforeImage,House.AfterImage,Bid,House.Selected);
+            return;
+        }
+        const bool Build = House.Mode==EHouseMode::Build;
+        const bool Sold = House.Mode==EHouseMode::Sold;
+        Panel(40,40,489,120);
+        Sprite("Lot",60,61,42,42,FlagOrange);
+        Label(TEXT("Cypress Point"),117,54,Stucco,31,"Display");
+        Label(House.Driving() ? TEXT("Vacant lot    /    1 bedroom    /    72 m²") :
+            FString::Printf(TEXT("%s    /    %d cm window    /    72 m²"),H.Garden ? TEXT("Oak garden") : TEXT("Lakefront"),H.Window()),
+            62,114,Mist,21);
+        if (!Machine->Message.IsEmpty() || !House.Error.IsEmpty())
+        {
+            Panel(40,173,565,58);
+            Label(House.Error.IsEmpty() ? Machine->Message : House.Error,60,188,LoaderGold);
+        }
+        if (House.Driving())
+        {
+            Panel(40,Bottom-201,631,201);
+            Ribbon(TEXT("Site prep"),Bottom-185);
+            Label(Rig.Bucket<H.Threshold ? TEXT("Drive into the mound and scoop 80 L") : TEXT("Bucket ready. Park and stake the house."),
+                62,Bottom-122,Stucco,25);
+            Gauge(62,Bottom-57,391,FMath::Min(Rig.Bucket/float(H.Threshold),1.f));
+            Label(FString::Printf(TEXT("%d L   /   80 L"),Rig.Bucket/1000),474,Bottom-63,LoaderGold,25,"Readout");
+            Panel(Right-685,Bottom-168,685,168);
+            Key(TEXT("WASD"),TEXT("Drive"),Right-664,Bottom-151,82);
+            Key(TEXT("Space"),TEXT("Dig"),Right-469,Bottom-151,85);
+            Key(TEXT("3"),TEXT("Line up"),Right-293,Bottom-151);
+            Key(TEXT("B"),TEXT("Build"),Right-133,Bottom-151);
+            Key(TEXT("C"),TEXT("View"),Right-664,Bottom-100);
+            Key(TEXT("Up/Dn"),TEXT("Lift"),Right-469,Bottom-100,84);
+            Key(TEXT("L/R"),TEXT("Curl"),Right-293,Bottom-100,67);
+            Key(TEXT("E"),TEXT("Exit"),Right-133,Bottom-100);
+            Key(TEXT("K"),TEXT("Save"),Right-664,Bottom-50);
+            Key(TEXT("L"),TEXT("Load"),Right-469,Bottom-50);
+            Key(TEXT("H H"),TEXT("Restart"),Right-293,Bottom-50,65);
+            return;
+        }
+        if (Build)
+        {
+            if (H.Next==Ranch::Task::Stake || H.Next>=Ranch::Task::Siding)
+            {
+                Panel(Right-547,40,547,121);
+                Sprite("View",Right-529,59,35,35,LoaderGold);
+                Label(TEXT("Mira    Lake views and a dining table"),Right-481,66);
+                Sprite("Shade",Right-529,109,35,35,LoaderGold);
+                Label(TEXT("Ellis    Privacy, smaller glass and flowers"),Right-481,112);
+            }
+            const float Top = Bottom-212;
+            Panel(40,Top,728,212);
+            Ribbon(H.Done() ? TEXT("Move-in ready") : FString::Printf(TEXT("Build   %02d / 20"),int(H.Next)+1),Top+16);
+            Label(TEXT("Invested   ")+Money(H.Cost()),445,Top+24,LoaderGold,24);
+            Label(House.Prompt(),61,Top+78,Stucco,29,"Display");
+            if (H.Done()) Key(TEXT("O"),TEXT("Compare both offers"),61,Top+144);
+            else
+            {
+                Label(TEXT("Hold left mouse"),61,Top+148,Mist);
+                Gauge(251,Top+149,486,House.Progress);
+            }
+            const float Left = Right-789;
+            Panel(Left,Top,789,212);
+            if (H.Next==Ranch::Task::Stake)
+            {
+                Key(TEXT("1"),H.Garden ? TEXT("Face the oaks") : TEXT("Face the lake"),Left+22,Top+18);
+                Key(TEXT("2"),H.Wide ? TEXT("Wide window") : TEXT("Private window"),Left+285,Top+18);
+                Label(TEXT("Locks at staking"),Left+566,Top+24,LoaderGold,21);
+            }
+            else if (H.Next>=Ranch::Task::Siding)
+            {
+                Key(TEXT("1"),H.Finish.Paint==1 ? TEXT("Lagoon") : TEXT("Sand"),Left+22,Top+18);
+                Key(TEXT("2"),H.Finish.Yard==1 ? TEXT("Greenery") : TEXT("Flowers"),Left+285,Top+18);
+                Key(TEXT("3"),H.Finish.Furniture==1 ? TEXT("Lounge") : TEXT("Dining"),Left+566,Top+18);
+            }
+            else Label(TEXT("Footprint set    /    Finishes unlock after the roof"),Left+22,Top+24,Mist,23);
+            Key(TEXT("C"),TEXT("Camera"),Left+22,Top+87);
+            Key(TEXT("V"),TEXT("Living room"),Left+285,Top+87);
+            Key(TEXT("E"),TEXT("Walk"),Left+566,Top+87);
+            Key(TEXT("K"),TEXT("Save"),Left+22,Top+151);
+            Key(TEXT("L"),TEXT("Load"),Left+285,Top+151);
+            Key(TEXT("H H"),TEXT("Start over"),Left+566,Top+151,66);
+            return;
+        }
+        const float X = Right-482;
+        Panel(X,40,482,349);
+        Label(Sold ? TEXT("Sold") : TEXT("Closing statement"),X+22,61,Stucco,28,"Display");
+        auto Row = [&](const TCHAR* Title,int Value,float Y) {
+            Label(Title,X+22,Y,Mist,21,"Medium");
+            Label(Money(Value),X+330,Y,Stucco,22,"Readout");
+        };
+        Row(TEXT("Lot, site and concrete"),H.SiteCost(),122);
+        Row(TEXT("Shell and porch"),H.ShellCost(),159);
+        Row(TEXT("Interior"),H.InteriorCost(),196);
+        Row(TEXT("Landscaping"),H.Finish.YardCents(),233);
+        Row(TEXT("Total invested"),Bid.Cost,284);
+        Row(Sold ? TEXT("Sold for") : TEXT("Offer"),Bid.Offers[House.Selected],326);
+        const float Top = Bottom-192;
+        if (!Sold)
+        {
+            for (int I=0; I<2; ++I)
+            {
+                const float L = 40+I*580;
+                Panel(L,Top,562,192);
+                if (I==House.Selected) DrawRect(FlagOrange,L*S,Top*S,562*S,5*S);
+                Key(I ? TEXT("2") : TEXT("1"),I ? TEXT("Ellis") : TEXT("Mira"),L+19,Top+20);
+                Label(Money(Bid.Offers[I]),L+19,Top+66,Bid.Best()==I ? LoaderGold : Stucco,35,"Display");
+                const FString Note = I ? FString::Printf(TEXT("%s  /  %s  /  %s"),H.Garden ? TEXT("Oaks") : TEXT("Lake"),
+                    H.Wide ? TEXT("Wide") : TEXT("Privacy"),H.Finish.Yard==2 ? TEXT("Flowers") : TEXT("Foliage")) :
+                    FString::Printf(TEXT("%d / 3 lake views   /   %s"),Bid.Rays,H.Finish.Furniture==2 ? TEXT("Dining") : TEXT("Lounge"));
+                Label(Note,L+19,Top+139,Mist);
+            }
+        }
+        else
+        {
+            Panel(40,Top,685,192);
+            Ribbon(TEXT("Keys handed over"),Top+16);
+            Label(House.Selected ? TEXT("Welcome home, Ellis!") : TEXT("Welcome home, Mira!"),62,Top+77,Stucco,32,"Display");
+            Label(TEXT("Your lot and finished cottage are in the album."),62,Top+142,Mist);
+        }
+        Panel(Right-602,Top,602,192);
+        Label(Sold ? TEXT("You kept") : TEXT("You keep"),Right-578,Top+17,Mist,23);
+        Label(Money(Bid.Net(House.Selected)),Right-579,Top+39,LoaderGold,51,"Display");
+        if (Sold)
+        {
+            Key(TEXT("P"),TEXT("Photos"),Right-578,Top+134);
+            Key(TEXT("E"),TEXT("Walk"),Right-384,Top+134);
+            Key(TEXT("H H"),TEXT("Replay"),Right-207,Top+134,66);
+        }
+        else
+        {
+            Key(TEXT("Enter"),TEXT("Sell"),Right-578,Top+134,88);
+            Key(TEXT("F"),TEXT("Restage"),Right-384,Top+134);
+            Key(TEXT("V"),TEXT("View"),Right-207,Top+134);
+        }
+        return;
+    }
+    const auto& Sale = *Machine->Sale;
+    if (Sale.Album && Sale.HasAlbum())
+    {
+        const auto& Last = Sale.Latest;
+        Album(TEXT("Lakeview Ranch"),Sale.BeforeImage,Sale.AfterImage,Last.Price,Last.Buyer);
         return;
     }
     if (Sale.Active())

@@ -8,6 +8,7 @@
 
 class ARanchWalker;
 class ALanaiSite;
+class ACottageSite;
 class ALakeviewSale;
 class UAudioComponent;
 class USoundWaveProcedural;
@@ -26,6 +27,7 @@ public:
     virtual void CalcCamera(float Seconds, FMinimalViewInfo& Out) override;
     void Enter(ARanchWalker* Player);
 
+    UPROPERTY() TObjectPtr<ACottageSite> House;
     Ranch::Loader Rig;
     bool Follow = false;
     bool Preview = false;
@@ -85,6 +87,7 @@ private:
 };
 
 #if !UE_BUILD_SHIPPING
+void StartHouseTest(ATrackLoader* Machine);
 void StartLoaderTest(UWorld* World, ATrackLoader* Machine);
 void StartSaleTest(ATrackLoader* Machine);
 void StartLanaiTest(ATrackLoader* Machine, bool DeepRun=false);

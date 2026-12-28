@@ -4,7 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInterface.h"
 
-namespace
+namespace Staging
 {
 using Ranch::Mesh;
 const FColor Teak(115,51,17,180), Cane(174,105,47,173), Ocean(5,73,69,192), Canvas(227,210,159,205),
@@ -72,8 +72,6 @@ void Furniture(Mesh& M, const FVector& P, bool Dining)
         if (Dining) M.Tube(P+FVector(X*32,0,H+2.5),P+FVector(X*32,0,H+4),12,Canvas,20);
         M.Tube(P+FVector(X*33,23,H+2.5),P+FVector(X*33,23,H+15),4,Ocean);
     }
-    Chair(M,{P.X,-191,19},39,false);
-    Pot(M,{P.X-72,-224,18},17);
 }
 
 // Two 0.6 x 5 m border beds take exactly six square metres from the dog run.
@@ -106,6 +104,7 @@ void Border(Mesh& M,double X,double Side)
 
 void ALakeviewSale::DressYard()
 {
+    using namespace Staging;
     for (const auto& Wall : Walls)
         Wall.Key->SetMaterial(0,Picks.Paint ? Colors[Picks.Paint-1] : Wall.Value);
     for (auto& Plant : OldYard)
@@ -134,7 +133,12 @@ void ALakeviewSale::DressYard()
     }
 
     const FVector Center(D*.5+12,135,18);
-    if (Picks.Furniture) Furniture(M,Center,Picks.Furniture==2);
+    if (Picks.Furniture)
+    {
+        Furniture(M,Center,Picks.Furniture==2);
+        Chair(M,{Center.X,-191,19},39,false);
+        Pot(M,{Center.X-72,-224,18},17);
+    }
     Table->SetRelativeLocation(Center+FVector(0,0,49));
     Table->SetBoxExtent({109,Picks.Furniture==2 ? 105. : 45.,49});
     Seat->SetRelativeLocation({Center.X,-191,64});

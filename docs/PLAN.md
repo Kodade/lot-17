@@ -1,8 +1,8 @@
 # Lot 17 — build plan
 
-Lakeview Ranch sale · December 27, 2026 · Unreal Engine 5.9 · single-player on Mac Studio first
+Cypress Point · December 27, 2026 · Unreal Engine 5.9 · single-player on Mac Studio first
 
-[M4 sale](M4.md) · [M3 lanai](M3.md) · [Design kit](DESIGN.md) · [M2 shed and lake](M2.md) · [M1 loader and soil](M1.md) · [M0 walkthrough](M0.md) · [Cairn board](https://cairn.kodade.com/projects/38/boards/23)
+[M5 cottage](M5.md) · [M4 sale](M4.md) · [M3 lanai](M3.md) · [Design kit](DESIGN.md) · [M2 shed and lake](M2.md) · [M1 loader and soil](M1.md) · [M0 walkthrough](M0.md) · [Cairn board](https://cairn.kodade.com/projects/38/boards/23)
 
 ## The first five minutes
 
@@ -86,7 +86,7 @@ Add exterior finishes, landscaping and staging. Show buyer interests before spen
 
 Reuse the loader, terrain, framing, finishes and sale. Add foundation, floor, wall assembly, openings, roof, a functional interior layout and a driveway. Stand wall sections and dry in the house. Keep a bounded one-bedroom kit.
 
-**Playtest.** Start from bare dirt, save mid-build, finish and walk the house, then sell. Rotate the plan in a second run and verify the sight line and offer change.
+**Playtest.** At [Cypress Point](M5.md), start from bare dirt, save mid-build, finish and walk the house, then sell. Rotate the plan in a second run and verify the sight line and offer change.
 
 ### M6 — Play both properties from a clean build
 

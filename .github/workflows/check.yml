@@ -11,3 +11,4 @@ jobs:
       - run: scripts/test-soil.sh
       - run: scripts/test-lanai.sh
       - run: scripts/test-flip.sh
+      - run: scripts/test-cottage.sh

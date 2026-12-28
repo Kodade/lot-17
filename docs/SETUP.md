@@ -6,6 +6,8 @@ Use **WASD** to walk and the **mouse** to look around. The game starts just insi
 
 Press **E** from the doorway to jump into the loader or walk out and turn right to find it. [Try the first scoop](M1.md) or [hit the shed](M2.md). When the pieces settle, press **B** to [build the lanai](M3.md). Press **F** after the roof goes on to [finish and sell the ranch](M4.md). The loader can leave the dirt pad. Soil transfer stays on the pad. The house interior is a placeholder.
 
+Press **N** twice on foot to change properties. At [Cypress Point](M5.md), build a 72 m² cottage and test both living room views. Save with **K** before switching. Return to the property, enter with **E** and load with **L**.
+
 ## First launch from source
 
 1. From the project root, run `git lfs install --local` and `git lfs pull`. A clean Git checkout with only pointers cannot load the map. Verify with `git lfs fsck`.
@@ -22,12 +24,14 @@ Press **E** from the doorway to jump into the loader or walk out and turn right 
 
 ## Verify
 
-`scripts/accept.sh` checks the Git index, text settings, milestone structure, links and storage pointers without Unreal. Stage any new assets first. Run `scripts/test-soil.sh`, `scripts/test-lanai.sh` and `scripts/test-flip.sh` with a C++20 compiler. Run the [walk](M0.md), [loader](M1.md), [demolition](M2.md), [lanai](M3.md) and [sale](M4.md) tests separately for gameplay, pictures and timing.
+`scripts/accept.sh` checks the Git index, text settings, milestone structure, links and storage pointers without Unreal. Stage any new assets first. Run `scripts/test-soil.sh`, `scripts/test-lanai.sh`, `scripts/test-flip.sh` and `scripts/test-cottage.sh` with a C++20 compiler. Run the [walk](M0.md), [loader](M1.md), [demolition](M2.md), [lanai](M3.md), [sale](M4.md) and [cottage](M5.md) tests separately for gameplay, pictures and timing.
 
 ## Assets and collaboration
 
-Use `git lfs lock Content/Lot17/Maps/LakeviewRanch.umap` before changing the shared map and `git lfs unlock Content/Lot17/Maps/LakeviewRanch.umap` after integration. The three PNGs in [concept](concept/) are visual studies. They differ slightly in layout. Use the in-game cameras for comparable views.
+Lock the map you intend to edit. Use `git lfs lock Content/Lot17/Maps/LakeviewRanch.umap` before changing the shared map and `git lfs unlock Content/Lot17/Maps/LakeviewRanch.umap` after integration. The three PNGs in [concept](concept/) are visual studies. They differ slightly in layout. Use the in-game cameras for comparable views.
 
 Keith supplied the [Lot 17 design kit](DESIGN.md) v1 on December 27, 2026. The masters live in `Art/Brand`. Keep the two OFL notices with the five fonts. Keep store and social artwork private. The repository contains the imports and requires no regeneration for play. After editing the kit, [refresh the imports](M3.md#design-kit) on Studio.
+
+Cypress Point reuses the ranch scenery and design kit. The second map, low-tint glass and cottage meshes are original. [Map creation](../scripts/create-cypress.py) and [glass creation](../scripts/create-glass.py) are one-time Unreal Python scripts. Each refuses to overwrite the tracked asset. Both maps cook through `Config/DefaultGame.ini`.
 
 Record any future packs here with their source, version, permitted use, install location and fallback. Local Fab downloads stay under the ignored `Content/Fab/` directory. The clean build must run without untracked packs.
