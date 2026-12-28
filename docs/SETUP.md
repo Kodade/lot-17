@@ -34,4 +34,6 @@ Keith supplied the [Lot 17 design kit](DESIGN.md) v1 on December 27, 2026. The m
 
 Cypress Point reuses the ranch scenery and design kit. The second map, low-tint glass and cottage meshes are original. [Map creation](../scripts/create-cypress.py) and [glass creation](../scripts/create-glass.py) are one-time Unreal Python scripts. Each refuses to overwrite the tracked asset. Both maps cook through `Config/DefaultGame.ini`.
 
+[M6 surface sources and authoring](M6.md#materials-and-scenery) lists the CC0 sources, the imported texture set and how to rebuild the scenery. The levels and materials are checked in. Before changing scenery lock both maps and any affected shared assets.
+
 Record any future packs here with their source, version, permitted use, install location and fallback. Local Fab downloads stay under the ignored `Content/Fab/` directory. The clean build must run without untracked packs.

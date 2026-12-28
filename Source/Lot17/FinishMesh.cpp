@@ -119,7 +119,7 @@ void ALakeviewSale::DressYard()
         for (int I=0; I<12; ++I)
         {
             const double X = D+10+RunLength*(I+.5)/12;
-            M.Box({X,0,1},{RunLength/12+.02,600,3},I%2 ? FColor(53,96,17,242) : FColor(58,102,19,242));
+            M.Box({X,0,1},{RunLength/12+.02,600,3},{I%2 ? FColor(53,96,17,242) : FColor(58,102,19,242),Ranch::Surface::Sod});
         }
         for (int I=0; I<2200; ++I)
         {
@@ -158,8 +158,7 @@ void ALakeviewSale::DressYard()
             M.Tube(CenterSign+Right*43*S+Up*31,CenterSign+Right*43*S+Up*48,1,Charcoal);
         auto Print = [&](UProceduralMeshComponent* Panel,FVector P,double W,double H) {
             Mesh PrintMesh;
-            PrintMesh.Face(P-Right*W-Up*H,P+Right*W-Up*H,P+Right*W+Up*H,P-Right*W+Up*H,FColor::White);
-            PrintMesh.UV.Append({{0,1},{1,1},{1,0},{0,0}});
+            PrintMesh.Print(P-Right*W-Up*H,P+Right*W-Up*H,P+Right*W+Up*H,P-Right*W+Up*H);
             PrintMesh.Send(Panel);
         };
         Print(Sign,CenterSign,61,30.5);

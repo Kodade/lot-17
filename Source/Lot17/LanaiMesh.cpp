@@ -7,9 +7,12 @@ namespace
 using Ranch::Job;
 using Ranch::Mesh;
 using Ranch::Lanai;
-const FColor Cedar(142,68,23,198), Heart(92,37,12,206), Pine(189,109,43,201),
+using Ranch::Coating;
+const Coating Cedar({142,68,23,198},Ranch::Surface::Timber), Heart({92,37,12,206},Ranch::Surface::Timber),
+    Pine({189,109,43,201},Ranch::Surface::Timber), Slab({132,131,112,218},Ranch::Surface::Concrete);
+const FColor
     Strap(18,26,27,97), Bolt(112,118,111,64), Orange(255,31,3,155),
-    Sand(153,93,45,240), Wet(75,82,78,86), Slab(132,131,112,218), Jade(7,45,38,123);
+    Sand(153,93,45,240), Wet(75,82,78,86), Jade(7,45,38,123);
 
 FVector PostBase(const Lanai& Plan, int Index)
 {
@@ -95,8 +98,7 @@ void Stakes(Mesh& M, Mesh& Faces, double End, bool Chosen)
         M.Beam({12,Y,22},{End,Y,22},.8,.8,Tape);
         if (Chosen)
         {
-            Faces.Face({End+2.6,Y-4,7},{End+2.6,Y+4,7},{End+2.6,Y+4,71},{End+2.6,Y-4,71},FColor::White);
-            Faces.UV.Append({{0,1},{1,1},{1,0},{0,0}});
+            Faces.Print({End+2.6,Y-4,7},{End+2.6,Y+4,7},{End+2.6,Y+4,71},{End+2.6,Y-4,71});
         }
     }
     M.Beam({End,-305,22},{End,305,22},.8,.8,Tape);
@@ -113,7 +115,7 @@ void Forms(Mesh& M, double D, double Lift)
     }
 }
 
-void Surface(Mesh& M, double Length, double Top, FColor Color)
+void Surface(Mesh& M, double Length, double Top, Coating Color)
 {
     if (Length>0)
         M.Box({10+Length*.5,0,Top-5},{Length,600,10},Color);

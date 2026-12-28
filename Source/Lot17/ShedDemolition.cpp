@@ -12,7 +12,7 @@ AShedDemolition::AShedDemolition()
 {
     PrimaryActorTick.bCanEverTick = true;
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("ShedOrigin"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Paint(TEXT("/Game/Lot17/Materials/M_Machine.M_Machine"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Paint(TEXT("/Game/Lot17/Surfaces/M_Equipment"));
     Finish = Paint.Object;
     Fragments = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Splinters"));
     Fragments->SetupAttachment(RootComponent);

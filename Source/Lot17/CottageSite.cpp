@@ -30,9 +30,9 @@ ACottageSite::ACottageSite()
         Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         return Component;
     };
-    Body = Part(TEXT("House"),TEXT("/Game/Lot17/Materials/M_Machine"));
+    Body = Part(TEXT("House"),TEXT("/Game/Lot17/Surfaces/M_Workshop"));
     Body->SetCollisionProfileName(TEXT("BlockAll"));
-    Workpiece = Part(TEXT("Assembly"),TEXT("/Game/Lot17/Materials/M_Machine"));
+    Workpiece = Part(TEXT("Assembly"),TEXT("/Game/Lot17/Surfaces/M_Workshop"));
     Glazing = Part(TEXT("Glazing"),TEXT("/Game/Lot17/Materials/M_CottageGlass"));
     Glazing->SetCollisionProfileName(TEXT("BlockAll"));
     Glazing->SetCollisionResponseToChannel(ECC_Visibility,ECR_Ignore);
@@ -41,11 +41,20 @@ ACottageSite::ACottageSite()
     Rider = Part(TEXT("Sold"),TEXT("/Game/Lot17/Signs/M_Sold"));
     Light = CreateDefaultSubobject<UPointLightComponent>(TEXT("Living room"));
     Light->SetupAttachment(RootComponent);
-    Light->SetRelativeLocation({30,-132,211});
+    Light->SetRelativeLocation({-40,-210,206});
     Light->SetLightColor(FLinearColor(1,.74,.48));
-    Light->SetIntensity(310.f);
-    Light->SetAttenuationRadius(580);
+    Light->SetIntensity(229.f);
+    Light->SetSourceRadius(20.f);
+    Light->SetAttenuationRadius(416);
     Light->SetCastShadows(false);
+    TableLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("Table pendant"));
+    TableLight->SetupAttachment(RootComponent);
+    TableLight->SetRelativeLocation({226,-210,206});
+    TableLight->SetLightColor(FLinearColor(1,.79,.56));
+    TableLight->SetIntensity(150.f);
+    TableLight->SetSourceRadius(20.f);
+    TableLight->SetAttenuationRadius(305);
+    TableLight->SetCastShadows(false);
 }
 
 void ACottageSite::BeginPlay()
@@ -157,7 +166,6 @@ FString ACottageSite::Prompt() const
 void ACottageSite::SwitchView()
 {
     Camera = (Camera+1)%(Plan.Done() ? 5 : 3);
-    GetWorld()->GetFirstPlayerController()->PlayerCameraManager->SetGameCameraCutThisFrame();
 }
 
 void ACottageSite::View(FMinimalViewInfo& Out,bool Inside) const
@@ -192,6 +200,7 @@ void ACottageSite::List()
 {
     if (!Plan.Done() || Mode==EHouseMode::Sold) return;
     Error.Reset();
+    GetWorld()->GetFirstPlayerController()->PlayerCameraManager->SetGameCameraCutThisFrame();
     Camera = 0;
     Mode = Mode==EHouseMode::Build ? EHouseMode::Offers : EHouseMode::Build;
     Bids = Plan.Appraise(ClearRays());

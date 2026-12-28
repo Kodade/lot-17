@@ -8,10 +8,15 @@ using Ranch::Task;
 using Ranch::Mesh;
 using Ranch::Cottage;
 
-const FColor Pine(180,98,37,210), Heart(90,39,13,209), Teak(119,56,22,190),
+using Ranch::Surface;
+using Ranch::Coating;
+const Coating Pine({180,98,37,210},Surface::Timber), Heart({90,39,13,209},Surface::Timber),
+    Teak({119,56,22,190},Surface::Timber), Cement({148,145,128,216},Surface::Concrete),
+    Oak({103,54,24,174},Surface::Oak), Lit({255,192,116,124},Surface::Lit);
+const FColor
     Cream(231,212,164,210), White(241,235,208,196), Ink(12,19,22,110), Steel(39,61,65,91),
     Turquoise(8,80,77,178), Sky(38,104,121,195), Ochre(235,91,9,171), Sand(151,88,42,230),
-    Cement(148,145,128,216), Palm(36,92,35,225);
+    Palm(36,92,35,225);
 
 struct Opening
 {
@@ -26,11 +31,11 @@ void Wall(Mesh& M, Mesh& Glass, const Cottage& H, int Index, double Lift)
     static const double Yaw[] = {0,180,-90,90};
     const FRotator R(90*(1-Lift),Yaw[Index],0);
     const double Edge = Index<2 ? 392 : 458;
-    auto Box = [&](double X,double Y,double Z,double D,double W,double Height,FColor C) {
+    auto Box = [&](double X,double Y,double Z,double D,double W,double Height,Coating C) {
         M.Box(Sills[Index]+R.RotateVector({X,Y,Z}),{D,W,Height},C,R);
     };
     const bool Skin = H.Next>Task::Siding, Glazed = H.Next>Task::Openings;
-    const FColor Paint = H.Finish.Paint==1 ? FColor(39,114,108,205) : FColor(212,180,124,215);
+    const Coating Paint(H.Finish.Paint==1 ? FColor(39,114,108,205) : FColor(212,180,124,215),Surface::Timber);
     auto Panel = [&](double L,double B,double End,double Top) {
         if (End<=L || Top<=B) return;
         const double Mid = (L+End)/2, Width = End-L;
@@ -142,28 +147,69 @@ void Roof(Mesh& M, bool Metal, double Length)
     if (Metal) M.Box({X,0,500},{Length,24,10},Ink);
 }
 
+// Counter and shaker doors, with a real opening over the sink.
 void Kitchen(Mesh& M)
 {
+    const FColor Brass(169,100,33,70), Porcelain(200,216,206,89), Jade(10,66,61,157);
     for (int I=0; I<6; ++I)
     {
         const double X = -363.+I*62;
-        M.Box({X,-358,70},{61,63,92},Turquoise);
-        M.Box({X,-326,72},{55,3,78},FColor(10,62,58,202));
-        M.Box({X,-322,98},{23,4,3},Pine);
+        M.Box({X,-362,29},{62,54,10},Ink);
+        M.Box({X,-358,73},{61.5,62,78},Turquoise);
+        M.Box({X,-326,62},{58,3,54},Jade);
+        for (double S : {-1.,1.})
+        {
+            M.Box({X+25*S,-324,62},{7,3,54},Turquoise);
+            M.Box({X,-324,62+23*S},{45,3,8},Turquoise);
+            M.Tube({X+9*S,-324,101},{X+9*S,-320,101},.8,Brass);
+        }
+        M.Box({X,-325,101},{59,4,21},Jade);
+        M.Tube({X-12,-320,101},{X+12,-320,101},1.1,Brass);
         if (I==0 || I>=4)
         {
-            M.Box({X,-375,222},{61,38,87},White);
-            M.Box({X,-354,204},{14,3,3},Ink);
+            M.Box({X,-374,222},{61,36,87},White);
+            for (double S : {-1.,1.})
+            {
+                M.Box({X+15*S,-355,222},{29,3,86},Cream);
+                M.Tube({X+5*S,-352,188},{X+5*S,-352,206},.9,Brass);
+            }
+            M.Box({X,-368,177},{61,26,2},White);
         }
     }
-    M.Box({-208,-356,117},{378,71,6},White);
-    M.Box({-171,-357,121},{79,44,3},Steel);
-    M.Tube({-170,-379,122},{-170,-379,149},2,Ink);
-    M.Tube({-170,-379,149},{-170,-358,149},2,Ink);
-    M.Box({-324,-355,121},{63,51,2},Ink);
+    M.Box({-209,-391,124},{372,2,24},Porcelain);
+    for (int Row=0; Row<6; ++Row)
+        for (int J=0; J<18; ++J)
+        {
+            const double X = -384+J*20+(Row%2)*10;
+            if (Row>=2 && X>-278 && X<-112) continue;
+            M.Box({X,-389,119.+Row*10},{19.55,2,9.6},(J+Row)%4 ? Porcelain : White);
+        }
+    M.Box({-208,-356,114},{378,71,5},White);
+    M.Box({-171,-357,117},{79,44,2},Steel);
+    M.Box({-171,-357,118},{72,38,1},Ink);
+    M.Box({-208,-327,117},{378,13,5},White);
+    M.Box({-208,-384,117},{378,15,5},White);
+    M.Box({-302,-355,117},{190,44,5},White);
+    M.Box({-77,-355,117},{116,44,5},White);
+    M.Tube({-170,-383,119},{-170,-383,154},1.9,Ink);
+    M.Tube({-170,-383,154},{-170,-357,154},1.9,Ink);
+    M.Tube({-170,-357,154},{-170,-357,147},2.3,Ink);
+    M.Tube({-150,-381,120},{-150,-381,127},3,Brass);
+    M.Box({-324,-355,120},{63,50,2},Ink);
     for (int I=0; I<4; ++I)
-        M.Tube({-338.+(I%2)*28,-366.+(I/2)*22,122},{-338.+(I%2)*28,-366.+(I/2)*22,124},9,Steel);
-    Staging::Pot(M,{-68,-361,121},12);
+    {
+        M.Tube({-338.+(I%2)*28,-366.+(I/2)*22,121},{-338.+(I%2)*28,-366.+(I/2)*22,123},9,Steel);
+        M.Tube({-342.+I*12,-327,119},{-342.+I*12,-327,122},2.4,Ink);
+    }
+    M.Box({-258,-380,138},{34,3,38},Pine,FRotator(0,0,8));
+    M.Box({-258,-383,159},{8,3,11},Pine);
+    for (int I=0; I<2; ++I)
+    {
+        const double X = -241+I*15;
+        M.Tube({X,-362,119},{X,-362,140.-I*5},6,Porcelain,20);
+        M.Tube({X,-362,140.-I*5},{X,-362,142.-I*5},6.3,Teak,20);
+    }
+    Staging::Pot(M,{-68,-361,120},12);
     // Utility wall, vanity, basin, toilet and tiled shower in the bathroom.
     M.Box({-395,260,69},{80,114,90},Teak);
     M.Box({-395,260,116},{84,119,7},White);
@@ -175,19 +221,80 @@ void Kitchen(Mesh& M)
     M.Tube({-80,163,184},{-80,163,180},11,Ink);
 }
 
-void Inside(Mesh& M,bool Dining)
+// Rounded, slightly puckered fabric with a seam at the broadest ring.
+void Cushion(Mesh& M,FVector Center,FVector Radius,FColor Cloth)
 {
-    M.Box({263,252,47},{201,226,39},Teak);
-    M.Box({263,252,75},{198,220,27},Cream);
+    auto Point = [&](int I,int J) {
+        const double A = I*UE_DOUBLE_PI/12, B = J*UE_DOUBLE_PI/8;
+        auto Curve = [](double N) { return FMath::Sign(N)*FMath::Pow(FMath::Abs(N),.46); };
+        const double R = FMath::Abs(J)==4 ? 0. : Curve(FMath::Cos(B));
+        return Center+Radius*FVector(Curve(FMath::Cos(A))*R,Curve(FMath::Sin(A))*R,Curve(FMath::Sin(B)));
+    };
+    for (int I=0; I<24; ++I)
+        for (int J=-4; J<4; ++J)
+        {
+            // Start at the upper ring on the bottom cap to keep the first triangle valid.
+            if (J==-4) M.Face(Point(I+1,J+1),Point(I,J+1),Point(I,J),Point(I+1,J),Cloth);
+            else M.Face(Point(I,J),Point(I+1,J),Point(I+1,J+1),Point(I,J+1),Cloth);
+            for (int K=M.Points.Num()-4; K<M.Points.Num(); ++K)
+            {
+                const FVector P = (M.Points[K]-Center)/Radius;
+                M.Normals[K] = (P*P*P/Radius).GetSafeNormal();
+            }
+        }
+}
+
+void Bedroom(Mesh& M)
+{
+    const FColor Linen(200,185,144,215), Stripe(26,59,57,208);
+    M.Box({264,234,24.8},{289,294,1.6},Linen);
+    for (double S : {-1.,1.})
+        for (double D : {131.,135.})
+            M.Box({264+S*D,234,25.8},{1.5,290,.4},Stripe);
+    M.Box({263,255,46},{201,226,36},Teak);
+    Cushion(M,{263,251,74},{101,112,15},White);
     M.Box({263,370,88},{211,11,118},Heart);
-    M.Box({263,210,89},{200,142,8},Sky);
+    for (int I=-10; I<=10; ++I)
+        M.Box({263.+I*10,363,111},{8,5,71},Teak);
+    Cushion(M,{263,210,85},{107,81,11},Sky);
+    // A folded cotton throw bends down either side of the bed.
+    for (int I=-38; I<38; ++I)
+    {
+        auto Fold = [](int N,double Y) {
+            const double X = FMath::Clamp(N*3.,-106.,106.);
+            const double Drape = FMath::Max(0.,FMath::Abs(N*3.)-93.);
+            return FVector(263+X,Y,98.5-.074*Drape*Drape+1.17*FMath::Sin(N*.88+Y*.027));
+        };
+        for (double Y : {151.,158.,161.,190.,193.})
+        {
+            const double To = Y+(Y==161 ? 29 : Y==158 || Y==190 ? 3 : 7);
+            M.Face(Fold(I,Y),Fold(I+1,Y),Fold(I+1,To),Fold(I,To),To-Y==3 ? Stripe : Linen);
+        }
+    }
     for (double S : {-1.,1.})
     {
-        M.Box({263+S*46,328,94},{74,44,13},White);
-        M.Box({263+S*136,348,58},{46,54,65},Teak);
-        M.Tube({263+S*136,348,90},{263+S*136,348,117},3,Ink);
-        M.Tube({263+S*136,348,111},{263+S*136,348,131},14,White);
+        Cushion(M,{263+S*46,327,101},{44,28,16},White);
+        Cushion(M,{263+S*40,302,111},{31,17,18},Linen);
+        const double Table = 263+S*136;
+        M.Box({Table,348,58},{46,54,65},Teak);
+        for (double Z : {46.,73.})
+        {
+            M.Box({Table,320,Z},{43,3,25},Pine);
+            M.Tube({Table,318,Z},{Table,315,Z},2,Ink);
+        }
+        M.Tube({Table,348,90},{Table,348,93},10,Ink);
+        M.Tube({Table,348,90},{Table,348,117},2,Ink);
+        M.Tube({Table,348,111},{Table,348,131},14,Lit,24);
     }
+    M.Tube({422,144,266},{422,366,266},1.7,Ink);
+    for (double Y : {156.,352.})
+        for (int I=0; I<9; ++I)
+            M.Tube({414.+(I%2)*5,Y+I*4,27},{422,Y+I*4,265},4.6,I%2 ? Linen : Cream);
+}
+
+void Inside(Mesh& M,bool Dining)
+{
+    Bedroom(M);
     Staging::Furniture(M,{227,-227,24},Dining);
     Staging::Pot(M,{387,22,24},24);
     M.Box({-84,62,67},{137,32,84},Teak);
@@ -197,14 +304,29 @@ void Inside(Mesh& M,bool Dining)
     M.Tube({-107,36,197},{-107,38,197},14,Ochre,20);
     for (double X : {-40.,226.})
     {
+        M.Tube({X,-210,287},{X,-210,290},8,Ink);
         M.Tube({X,-210,290},{X,-210,235},1,Ink);
         M.Tube({X,-210,222},{X,-210,235},24,Teak,24);
-        M.Tube({X,-210,219},{X,-210,222},22,White,24);
+        M.Tube({X,-210,219},{X,-210,222},22,Lit,24);
     }
 }
 
 void Porch(Mesh& M)
 {
+    // Bronze carriage lights and a post-mounted house number facing the street.
+    for (double Y : {-201.,-23.})
+    {
+        M.Box({-463,Y,192},{5,12,36},Ink);
+        M.Box({-477,Y,204},{27,5,5},Ink);
+        M.Box({-483,Y,198},{20,20,6},Ink);
+        M.Box({-483,Y,182},{14,14,26},Lit);
+        M.Box({-483,Y,168},{18,18,4},Ink);
+        for (double Side : {-7.,7.}) M.Box({-490,Y+Side,182},{2,2,26},Ink);
+    }
+    M.Box({-620,-308,153},{4,20,47},Ink);
+    M.Box({-623,-308,163},{2,2,13},White);
+    M.Box({-623,-308,150},{2,11,2},White);
+    M.Beam({-623,-304,150},{-623,-311,136},2,2,White);
     M.Box({-548,-110,10},{182,450,20},Cement);
     for (double Y : {-308.,88.})
     {
@@ -227,7 +349,7 @@ void FinishYard(Mesh& M,bool Flowers)
     for (int I=0; I<18; ++I)
     {
         const double Y = -515+I*60;
-        M.Box({0,Y,2},{1570,60,4},I%2 ? FColor(59,103,19,225) : FColor(53,95,19,225));
+        M.Box({0,Y,2},{1570,60,4},{I%2 ? FColor(59,103,19,225) : FColor(53,95,19,225),Surface::Sod});
     }
     for (int Side : {-1,1})
     {
@@ -241,7 +363,9 @@ void FinishYard(Mesh& M,bool Flowers)
     }
     for (double Y : {-438.,438.})
     {
-        M.Box({0,Y,6},{937,70,10},Heart);
+        M.Box({0,Y,6},{937,70,10},FColor(32,15,6,225));
+        for (int I=-15; I<=15; ++I)
+            M.Box({I*30.4,Y+(Y>0 ? 35 : -35),9},{30,10,10},Cement);
         for (int I=0; I<27; ++I)
         {
             const FVector Base(-446+I*34,Y,11);
@@ -314,13 +438,25 @@ void ACottageSite::Rebuild()
             }
             for (double D : {-1.,1.})
                 M.Beam({S*469,0,476},{S*469,D*396,302},12,12,White);
-            M.Box({S*468,0,385},{13,9,163},White);
+            // Louvered attic vent and a narrow soffit return.
+            M.Box({S*469,0,382},{11,79,82},White);
+            M.Box({S*475,0,382},{3,65,68},Ink);
+            for (int I=-4; I<=4; ++I)
+                M.Box({S*478,0,382.+I*7},{6,64,4},White,FRotator(-18*S,0,0));
+            M.Box({0,S*421,290},{924,68,5},Cream);
+            M.Box({0,S*464,286},{1031,14,15},White);
+            M.Box({0,S*471,292},{1034,4,5},White);
+            M.Tube({416,S*418,13},{416,S*418,260},5.8,White);
+            M.Tube({416,S*418,260},{416,S*464,285},5.8,White);
+            M.Tube({416,S*418,13},{416,S*456,9},5.8,White);
+            M.Box({S*439,0,286},{7,787,10},White);
+            M.Box({0,S*389,286},{878,7,10},White);
             M.Box({S*469,0,294},{12,840,19},White);
         }
     }
     if (N>Task::Floor)
         for (int I=0; I<40; ++I)
-            M.Box({0,I*19.6-382,23},{884,19.5,2},I%3 ? Teak : FColor(132,65,24,225));
+            M.Box({0,I*19.6-382,23},{884,19.5,2},Oak);
     if (N>Task::Kitchen) Kitchen(M);
     if (N>Task::Bedroom) Inside(M,Plan.Finish.Furniture==2);
     if (N>Task::Porch) Porch(M);
@@ -337,8 +473,7 @@ void ACottageSite::Rebuild()
             M.Tube(Center+Right*S*50+Up*34,Center+Right*S*50+Up*46,1,Ink);
         auto Print = [&](UProceduralMeshComponent* Part,FVector P,double W,double H) {
             Mesh Sign;
-            Sign.Face(P-Right*W-Up*H,P+Right*W-Up*H,P+Right*W+Up*H,P-Right*W+Up*H,FColor::White);
-            Sign.UV.Append({{0,1},{1,1},{1,0},{0,0}});
+            Sign.Print(P-Right*W-Up*H,P+Right*W-Up*H,P+Right*W+Up*H,P-Right*W+Up*H);
             Sign.Send(Part);
         };
         Print(Board,Center,71,35.5);
@@ -347,6 +482,7 @@ void ACottageSite::Rebuild()
     Board->SetVisibility(Listed);
     Rider->SetVisibility(Mode==EHouseMode::Sold);
     Light->SetVisibility(N>Task::Siding);
+    TableLight->SetVisibility(N>Task::Bedroom);
     if (M.Points.IsEmpty()) Body->ClearAllMeshSections();
     else M.Send(Body,true);
     if (Glass.Points.IsEmpty()) Glazing->ClearAllMeshSections();
@@ -404,7 +540,7 @@ void ACottageSite::Animate()
         Roof(M,N==Task::Metal,1020*T);
     if (Held && N==Task::Floor)
         for (int I=0; I<int(40*T); ++I)
-            M.Box({0,I*19.6-382,23},{884,19.5,2},I%3 ? Teak : FColor(132,65,24,225));
+            M.Box({0,I*19.6-382,23},{884,19.5,2},Oak);
     if (Held && (N==Task::Bedroom || N==Task::Kitchen))
     {
         if (N==Task::Kitchen) Kitchen(M);

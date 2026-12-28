@@ -6,20 +6,43 @@ static const FColor Gold(238, 105, 4, 86), Honey(158, 55, 2, 118), Rubber(5, 6, 
     Iron(14, 18, 21, 105), Steel(45, 52, 55, 85), Chrome(139, 153, 160, 45),
     Tread(10, 11, 11, 208), Ivory(227, 229, 211, 55), Red(197, 7, 2, 65);
 
-void Mesh::Face(FVector A, FVector B, FVector C, FVector D, FColor Color)
+void Mesh::Face(FVector A, FVector B, FVector C, FVector D, Coating Color)
 {
     const int32 I = Points.Num();
     const FVector Normal = FVector::CrossProduct(B-A, C-A).GetSafeNormal();
+    // Keep the long grain parallel to the board even while it tips up.
+    const bool Rotate = (D-A).SizeSquared() > (B-A).SizeSquared();
+    const FVector U = (Rotate ? D-A : B-A).GetSafeNormal();
+    const FVector V = FVector::CrossProduct(Normal,U);
+    const FVector Center = (A+C)*.5;
+    const FVector2D Half(FMath::Abs((C-A).Dot(U))*.5,FMath::Abs((C-A).Dot(V))*.5);
+    const double Offset = (I/4 * 73) % 131;
     Points.Append({A,B,C,D});
     for (int K=0; K<4; ++K)
     {
         Normals.Add(Normal);
-        Colors.Add(Color);
+        Colors.Add(Color.Tint);
+        const FVector P = Points[I+K]-Center;
+        UV.Add({P.Dot(U),P.Dot(V)});
+        HalfSize.Add(Half);
+        Finish.Add({double(Color.Kind),Offset});
+        Tangents.Emplace(U,false);
     }
-    Triangles.Append({I,I+2,I+1,I,I+3,I+2});
+    Triangles.Append({I,I+2,I+1});
+    // Tube caps, cushion poles and blades use a repeated fourth corner.
+    // Keep the four vertex attributes but never cook a zero-area collision face.
+    if (D!=A && D!=C)
+        Triangles.Append({I,I+3,I+2});
 }
 
-void Mesh::Box(FVector Center, FVector Size, FColor Color, FRotator Rotation)
+void Mesh::Print(FVector A, FVector B, FVector C, FVector D)
+{
+    Face(A,B,C,D,FColor::White);
+    UV.SetNum(UV.Num()-4,EAllowShrinking::No);
+    UV.Append({{0,1},{1,1},{1,0},{0,0}});
+}
+
+void Mesh::Box(FVector Center, FVector Size, Coating Color, FRotator Rotation)
 {
     const FRotationMatrix R(Rotation);
     const FVector X = R.GetUnitAxis(EAxis::X) * Size.X*.5;
@@ -34,12 +57,12 @@ void Mesh::Box(FVector Center, FVector Size, FColor Color, FRotator Rotation)
     Side(Z,X,Y); Side(-Z,Y,X);
 }
 
-void Mesh::Beam(FVector A, FVector B, double Width, double Depth, FColor Color)
+void Mesh::Beam(FVector A, FVector B, double Width, double Depth, Coating Color)
 {
     Box((A+B)*.5, {FVector::Dist(A,B),Width,Depth}, Color, (B-A).Rotation());
 }
 
-void Mesh::Tube(FVector A, FVector B, double Radius, FColor Color, int Sides)
+void Mesh::Tube(FVector A, FVector B, double Radius, Coating Color, int Sides)
 {
     FVector U, V;
     const FVector Axis = (B-A).GetSafeNormal();
@@ -61,10 +84,11 @@ void Mesh::Tube(FVector A, FVector B, double Radius, FColor Color, int Sides)
 void Mesh::Send(UProceduralMeshComponent* Target, bool Collision) const
 {
     const FProcMeshSection* Section = Target->GetProcMeshSection(0);
-    if (Section && Section->ProcVertexBuffer.Num() == Points.Num() && !Collision && !Section->bEnableCollision)
-        Target->UpdateMeshSection(0,Points,Normals,UV,Colors,{});
+    if (Section && !Collision && !Section->bEnableCollision && Section->ProcVertexBuffer.Num()==Points.Num() &&
+        Section->ProcIndexBuffer.Num()==Triangles.Num())
+        Target->UpdateMeshSection(0,Points,Normals,UV,HalfSize,Finish,{},Colors,Tangents);
     else
-        Target->CreateMeshSection(0,Points,Triangles,Normals,UV,Colors,{},Collision);
+        Target->CreateMeshSection(0,Points,Triangles,Normals,UV,HalfSize,Finish,{},Colors,Tangents,Collision);
 }
 
 void Chassis(Mesh& M)
@@ -81,6 +105,11 @@ void Chassis(Mesh& M)
     M.Tube({-97,41,126},{-97,41,169},5.4,Iron);
     M.Tube({-97,41,167},{-105,41,175},4.1,Steel);
     M.Box({-18,0,141},{14,103,129},Iron);
+    // Recessed rear glass, rubber seal and steel mesh protecting the operator.
+    M.Box({-26,0,165},{3,93,62},Rubber);
+    M.Box({-28,0,165},{2,87,55},FColor(8,19,23,40));
+    for (int N=-5; N<=5; ++N) M.Box({-30,N*8.,165},{2,1.3,56},Steel);
+    for (int N=-3; N<=3; ++N) M.Box({-30,0,165.+N*8},{2,87,1.3},Steel);
     M.Box({-9,0,158},{4,92,71},FColor(6,18,23,35));
     M.Box({38,0,205},{126,121,10},Iron);
     M.Box({33,0,211},{108,114,4},Gold);
@@ -106,6 +135,10 @@ void Chassis(Mesh& M)
             M.Box({4+I*7.,53*S,163},{1.1,1.3,76},Iron);
         for (int I=0; I<7; ++I)
             M.Box({40,53*S,126+I*11.},{84,1.3,1.2},Iron);
+        M.Box({-12,58*S,199},{18,6,9},Iron);
+        M.Box({-14,62*S,200},{11,2,4},Red);
+        M.Tube({68,48*S,121},{64,48*S,170},1.8,Chrome);
+        M.Tube({64,48*S,170},{77,48*S,188},1.8,Chrome);
         M.Box({91,42*S,203},{20,26,13},Rubber);
         M.Box({101.5,42*S,202},{2,21,9},Ivory);
         for (int I=-2; I<=2; ++I)
@@ -182,6 +215,16 @@ void Boom(Mesh& M)
             M.Tube(P+FVector(0,13*S,0),P+FVector(0,15*S,0),3.7,Chrome,6);
         }
     }
+    // External hydraulic pair and clamped ferrules along the boom.
+    for (double S : {-1.,1.})
+        for (double H : {0.,3.5})
+        {
+            const FVector A(-87,80*S,158+H), B(-36,80*S,151+H), C(58,80*S,130+H);
+            M.Tube(A,B,1.4,Rubber,8);
+            M.Tube(B,C,1.4,Rubber,8);
+            M.Tube(B,B+(C-B)*.08,1.9,Chrome,8);
+            M.Tube(C,{97,80*S,66+H},1.4,Rubber,8);
+        }
     M.Tube({112,-70,24},{112,70,24},9,Iron);
 }
 
@@ -273,7 +316,7 @@ void Yard(Mesh& M, const Loader& State)
         M.Colors.SetNumUninitialized(Count);
         M.UV.Reserve(Count);
         for (int N=0; N<Count; ++N)
-            M.UV.Add({(N % W)*.063,(N / W)*.063});
+            M.UV.Add({(N % W)*.05,(N / W)*.05});
         for (int J=0; J<H-1; ++J)
             for (int I=0; I<W-1; ++I)
             {
